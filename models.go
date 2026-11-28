@@ -249,10 +249,11 @@ type userSettingsDTO struct {
 }
 
 type announcementDTO struct {
-	Users   []string `json:"users"`          // List of User IDs to send announcement to
-	Subject string   `json:"subject"`        // Email subject
-	Message string   `json:"message"`        // Email content (markdown supported)
-	Test    bool     `json:"test,omitempty"` // If true, ignore Users and send only to the currently logged-in admin
+	RequestID string   `json:"request_id,omitempty"`
+	Users     []string `json:"users"`          // List of User IDs to send announcement to
+	Subject   string   `json:"subject"`        // Email subject
+	Message   string   `json:"message"`        // Email content (markdown supported)
+	Test      bool     `json:"test,omitempty"` // If true, ignore Users and send only to the currently logged-in admin
 }
 
 // userFilterDTO is used by /users/filter to request a list of Jellyfin user IDs matching

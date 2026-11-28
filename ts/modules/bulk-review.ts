@@ -115,6 +115,16 @@ export function configureBulkReview(form: HTMLFormElement, operation: Operation)
     form.addEventListener(
         "submit",
         (event) => {
+            if (form.dataset.reviewBypass === "true") return;
+            if (form.dataset.deliveryId) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                window.notifications.customError(
+                    "deliveryRecorded",
+                    "This delivery was already attempted. Open its recorded outcomes before retrying.",
+                );
+                return;
+            }
             if (authorized || form.dataset.reviewBypass === "true") return;
             event.preventDefault();
             event.stopImmediatePropagation();

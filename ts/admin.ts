@@ -1,3 +1,4 @@
+import {DeliveryCenter} from "./modules/delivery-center.js";
 import {AccountTableViews} from "./modules/account-views.js";
 import {LocalAdministratorSettings} from "./modules/local-administrator.js";
 import {ConnectionsWorkspace} from "./modules/connections.js";
@@ -161,6 +162,7 @@ var activity = new activityList();
 
 window.invites = new DOMInviteList();
 
+const deliveries = new DeliveryCenter(document.getElementById("tab-deliveries"));
 const connections = new ConnectionsWorkspace(document.getElementById("tab-connections"));
 var settings = new settingsList();
 const localAdministrator = new LocalAdministratorSettings(document.getElementById("local-administrator-settings"));
@@ -175,7 +177,7 @@ let navigated = false;
 
 // load tabs
 const tabs: { id: string; url: string; reloader: () => void; unloader?: () => void }[] = [];
-[new Workspace("overview", "", () => {renderActivityWidget();renderWatchWidget();}), window.invites, accounts, messages, activity, connections, settings].forEach((p: AsTab) => {
+[new Workspace("overview", "", () => {renderActivityWidget();renderWatchWidget();}), window.invites, accounts, messages, deliveries, activity, connections, settings].forEach((p: AsTab) => {
     let t: { id: string; url: string; reloader: (previous?: AsTab) => void; unloader?: () => void } = {
         id: p.tabName,
         url: p.pagePath,
@@ -222,6 +224,8 @@ const scheduledAnnouncements = new ScheduledAnnouncements(
     new Modal(document.getElementById("modal-scheduled-announcements")),
     id => accounts.users.get(id)?.name || id,
 );
+
+document.getElementById("accounts-scheduled-announcements").onclick=()=>window.tabs.switch("deliveries");
 
 const login = new Login(window.modals.login as Modal, "/", window.loginAppearance);
 

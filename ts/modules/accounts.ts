@@ -1,3 +1,4 @@
+import {newDeliveryRequestID} from "./delivery-center.js";
 import {AccountOverview} from "./account-overview.js";
 import {configureBulkReview, reviewOperation} from "./bulk-review.js";
 import {documentRequest} from "./messages-workspace.js";
@@ -2176,6 +2177,10 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
         modalHeader.textContent = window.lang.quantity("announceTo", (recipientIDs || this._collectUsers()).length);
         const form = document.getElementById("form-announce") as HTMLFormElement;
         form.dataset.reviewBypass="false";
+        form.dataset.deliveryId="";
+        const requestID=newDeliveryRequestID();
+        document.getElementById("announce-delivery-status").textContent="";
+        document.getElementById("announce-delivery-link").classList.add("ui-hidden");
         let list = recipientIDs || this._collectUsers();
         configureBulkReview(document.getElementById("form-announce") as HTMLFormElement,{action:"Send announcement",operation:"announcement",users:list});
         const button = form.querySelector(".submit") as HTMLSpanElement;
@@ -2215,6 +2220,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
                     subject: subject.value,
                     message: this._announceTextarea.value,
                     send_at: when.toISOString(),
+                    request_id: requestID,
                 }, (req: XMLHttpRequest) => {
                     if (req.readyState != 4) return;
                     toggleLoader(button);
@@ -2235,6 +2241,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
                 return;
             }
             let send = {
+                request_id: requestID,
                 users: list,
                 subject: subject.value,
                 message: this._announceTextarea.value,
@@ -2243,6 +2250,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
                 if (req.readyState == 4) {
                     toggleLoader(button);
                     if (req.status != 200 && req.status != 204) {
+                        if(req.response?.delivery_id){form.dataset.deliveryId=req.response.delivery_id;const link=document.getElementById("announce-delivery-link") as HTMLAnchorElement;link.href=window.pages.Base+window.pages.Admin+"/deliveries?delivery="+encodeURIComponent(req.response.delivery_id);link.classList.remove("ui-hidden");document.getElementById("announce-delivery-status").textContent="This delivery was attempted. Review its recorded outcomes before retrying.";}
                         window.notifications.customError(
                             "announcementError",
                             formatApiFailure(req, window.lang.notif("errorFailureCheckLogs")),
@@ -2259,9 +2267,11 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
             }, true);
         };
         // Wire "Send test to me": POSTs with test=true so the server delivers only to the logged-in admin.
-        const testButton = document.getElementById("test-announce") as HTMLSpanElement;
+        const testButton = document.getElementById("test-announce") as HTMLButtonElement;
+        let testPending = false, testFingerprint = "", testRequestID = "";
         if (testButton) {
             testButton.onclick = () => {
+                if (testPending) return;
                 if (!subject.value || !this._announceTextarea.value) {
                     window.notifications.customError(
                         "announceTestEmpty",
@@ -2269,14 +2279,21 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
                     );
                     return;
                 }
+                const fingerprint = JSON.stringify([subject.value, this._announceTextarea.value]);
+                if (fingerprint !== testFingerprint) { testFingerprint = fingerprint; testRequestID = newDeliveryRequestID(); }
+                testPending = true;
+                testButton.disabled = true;
                 toggleLoader(testButton);
                 _post("/users/announce", {
+                    request_id: testRequestID,
                     users: [],
                     subject: subject.value,
                     message: this._announceTextarea.value,
                     test: true,
                 }, (req: XMLHttpRequest) => {
                     if (req.readyState != 4) return;
+                    testPending = false;
+                    testButton.disabled = false;
                     toggleLoader(testButton);
                     if (req.status != 200 && req.status != 204) {
                         window.notifications.customError(
@@ -2284,6 +2301,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
                             formatApiFailure(req, "Test send failed. Check logs."),
                         );
                     } else {
+                        testFingerprint = "";
                         window.notifications.customSuccess(
                             "announceTestSuccess",
                             "Test announcement sent to your account.",

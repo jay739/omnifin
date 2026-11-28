@@ -382,6 +382,7 @@ func (app *appContext) EnableDisableUsers(gc *gin.Context) {
 		respondAPIError(400, "errorUnknown", "BAD_REQUEST", err.Error(), gc)
 		return
 	}
+	defer app.recordAccountOperation(gc, "Change account status", req.Users)
 	errors := errorListDTO{
 		"GetUser":   map[string]string{},
 		"SetPolicy": map[string]string{},
@@ -467,6 +468,7 @@ func (app *appContext) DeleteUsers(gc *gin.Context) {
 		respondAPIError(400, "errorUnknown", "BAD_REQUEST", err.Error(), gc)
 		return
 	}
+	defer app.recordAccountOperation(gc, "Delete accounts", req.Users)
 	errors := map[string]string{}
 	sendMail := messagesEnabled
 	for _, userID := range req.Users {
@@ -545,6 +547,7 @@ func (app *appContext) DeleteUsers(gc *gin.Context) {
 func (app *appContext) ExtendExpiry(gc *gin.Context) {
 	var req extendExpiryDTO
 	gc.BindJSON(&req)
+	defer app.recordAccountOperation(gc, "Change account expiry", req.Users)
 	if req.Months <= 0 && req.Days <= 0 && req.Hours <= 0 && req.Minutes <= 0 && req.Timestamp <= 0 {
 		respondBool(400, false, gc)
 		return
@@ -748,84 +751,71 @@ func (app *appContext) Announce(gc *gin.Context) {
 				respondAPIError(500, "errorAnnounceConstruct", "ANNOUNCE_TEMPLATE", err.Error(), gc)
 				return
 			}
-			if err := app.email.send(msg, address); err != nil {
-				respondAPIError(500, "errorAnnounceSend", "ANNOUNCE_SEND", err.Error(), gc)
+			localRequest := req
+			localRequest.Users = []string{"local-administrator"}
+			job, delivered, sendErr := app.trackImmediateAnnouncement(localRequest, "test", func(job *ScheduledAnnouncement) error {
+				return app.sendScheduledTargets(job, "local-administrator", []scheduledDeliveryTarget{{channel: "email", deliver: func() error { return app.email.send(msg, address) }}})
+			})
+			if sendErr != nil {
+				status := 500
+				if sendErr == errDeliveryConflict {
+					status = 409
+				}
+				if sendErr == errDeliveryRequest {
+					status = 400
+				}
+				gc.JSON(status, gin.H{"success": false, "error": "Test announcement failed", "hint": "Review the delivery center before retrying.", "delivery_id": job.ID})
 				return
 			}
-			app.fireWebhook("announcement_sent", map[string]any{"subject": req.Subject, "recipients": 1, "test": true, "sent_by": gc.GetString("userId")})
-			respondBool(200, true, gc)
+			if delivered {
+				app.fireWebhook("announcement_sent", map[string]any{"subject": req.Subject, "recipients": 1, "test": true, "sent_by": gc.GetString("userId")})
+			}
+			gc.JSON(200, gin.H{"success": true, "delivery_id": job.ID})
 			return
 		}
 		req.Users = []string{adminID}
 	}
-	req.Subject, req.Message = app.expandAnnouncementGlobals(req.Subject, req.Message)
-	// Personalize when either the subject or body contains a recipient field.
-	unique := announcementNeedsRecipient(req.Subject, req.Message)
-	if unique {
-		recipients, lookupErr := app.announcementDirectory()
-		if lookupErr != nil {
-			respondAPIError(500, "errorAnnounceSend", "ANNOUNCE_RECIPIENT_LOOKUP", lookupErr.Error(), gc)
-			return
-		}
-		sentUsers := []string{}
-		failedUsers := []string{}
-		for _, userID := range req.Users {
-			values, found := recipients[userID]
-			if !found {
-				failedUsers = append(failedUsers, userID)
-				continue
-			}
-			msg, err := app.email.construct(AnnouncementCustomContent(req.Subject), CustomContent{
-				Enabled: true,
-				Content: req.Message,
-			}, values)
-			if err != nil {
-				app.err.Printf(lm.FailedConstructAnnouncementMessage, userID, err)
-				respondAPIError(500, "errorAnnounceConstruct", "ANNOUNCE_TEMPLATE", err.Error(), gc)
-				return
-			} else if err := app.sendByID(msg, userID); err != nil {
-				app.err.Printf(lm.FailedSendAnnouncementMessage, userID, "?", err)
-				respondAPIError(500, "errorAnnounceSend", "ANNOUNCE_SEND", err.Error(), gc)
-				return
-			}
-			sentUsers = append(sentUsers, userID)
-		}
-		if len(failedUsers) > 0 {
-			gc.JSON(502, gin.H{
-				"error":        "errorAnnounceSend",
-				"code":         "ANNOUNCE_RECIPIENT_LOOKUP",
-				"hint":         fmt.Sprintf("Sent to %d of %d selected recipients; %d could not be looked up. Retry only the failed recipients.", len(sentUsers), len(req.Users), len(failedUsers)),
-				"sent_users":   sentUsers,
-				"failed_users": failedUsers,
-			})
-			gc.Abort()
-			return
-		}
-		// app.info.Printf(lm.SentAnnouncementMessage, "*", "?")
-	} else {
-		msg, err := app.email.construct(AnnouncementCustomContent(req.Subject), CustomContent{
-			Enabled: true,
-			Content: req.Message,
-		}, map[string]any{"username": ""})
-		if err != nil {
-			app.err.Printf(lm.FailedConstructAnnouncementMessage, "*", err)
-			respondAPIError(500, "errorAnnounceConstruct", "ANNOUNCE_TEMPLATE", err.Error(), gc)
-			return
-		} else if err := app.sendByID(msg, req.Users...); err != nil {
-			app.err.Printf(lm.FailedSendAnnouncementMessage, "*", "?", err)
-			respondAPIError(500, "errorAnnounceSend", "ANNOUNCE_SEND", err.Error(), gc)
-			return
-		}
-		// app.info.Printf(lm.SentAnnouncementMessage, "*", "?")
+	if len(req.Users) == 0 {
+		respondAPIError(400, "No recipients selected", "ANNOUNCE_RECIPIENTS", "Select at least one recipient.", gc)
+		return
 	}
-	app.info.Printf(lm.SentAnnouncementMessage, "*", "?")
-	app.fireWebhook("announcement_sent", map[string]any{
-		"subject":    req.Subject,
-		"recipients": len(req.Users),
-		"test":       req.Test,
-		"sent_by":    gc.GetString("jfId"),
+	kind := "immediate"
+	if req.Test {
+		kind = "test"
+	}
+	job, delivered, deliveryErr := app.trackImmediateAnnouncement(req, kind, func(job *ScheduledAnnouncement) error {
+		subject, message := app.expandAnnouncementGlobals(req.Subject, req.Message)
+		return app.sendScheduledAnnouncement(subject, message, job)
 	})
-	respondBool(200, true, gc)
+	if deliveryErr != nil {
+		status, code := 500, "ANNOUNCE_SEND"
+		sent, failed := []string{}, []string{}
+		for _, id := range req.Users {
+			if recipientDeliveryComplete(job, id) {
+				sent = append(sent, id)
+			} else {
+				failed = append(failed, id)
+			}
+			if strings.HasPrefix(job.RecipientErrors[id], "RECIPIENT_LOOKUP:") {
+				status = 502
+				code = "ANNOUNCE_RECIPIENT_LOOKUP"
+			}
+		}
+		if deliveryErr == errDeliveryRequest {
+			status = 400
+			code = "DELIVERY_REQUEST"
+		}
+		if deliveryErr == errDeliveryConflict {
+			status = 409
+			code = "DELIVERY_CONFLICT"
+		}
+		gc.JSON(status, gin.H{"success": false, "error": "Announcement was not completed", "code": code, "hint": fmt.Sprintf("Sent to %d of %d selected recipients. Review the delivery center before retrying.", len(sent), len(req.Users)), "sent_users": sent, "failed_users": failed, "delivery_id": job.ID, "delivery_states": job.DeliveryStates})
+		return
+	}
+	if delivered {
+		app.fireWebhook("announcement_sent", map[string]any{"subject": req.Subject, "recipients": len(req.Users), "test": req.Test, "sent_by": gc.GetString("jfId")})
+	}
+	gc.JSON(200, gin.H{"success": true, "delivery_id": job.ID})
 }
 
 // @Summary Save an announcement as a template for use or editing later.
@@ -1032,6 +1022,7 @@ func (app *appContext) DeleteAnnounceTemplate(gc *gin.Context) {
 func (app *appContext) AdminPasswordReset(gc *gin.Context) {
 	var req AdminPasswordResetDTO
 	gc.BindJSON(&req)
+	defer app.recordAccountOperation(gc, "Reset account passwords", req.Users)
 	if req.Users == nil || len(req.Users) == 0 {
 		respondBool(400, false, gc)
 		return

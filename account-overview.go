@@ -75,12 +75,7 @@ func (app *appContext) AccountOverview(gc *gin.Context) {
 		if !contains {
 			continue
 		}
-		state := "Queued"
-		if job.Sent {
-			state = "Sent"
-		} else if job.Failed {
-			state = "Failed"
-		}
+		state := deliveryRecord(job).State
 		outcomes := []string{}
 		for key, value := range job.DeliveryStates {
 			if strings.HasPrefix(key, id+":") {
