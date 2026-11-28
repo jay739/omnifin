@@ -6,10 +6,10 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/jay739/omnifin/common"
-	lm "github.com/jay739/omnifin/logmessages"
 	"github.com/hrfee/mediabrowser"
 	"github.com/itchyny/timefmt-go"
+	"github.com/jay739/omnifin/common"
+	lm "github.com/jay739/omnifin/logmessages"
 	"github.com/lithammer/shortuuid/v3"
 	"gopkg.in/ini.v1"
 )
@@ -253,10 +253,16 @@ func (app *appContext) GetConfig(gc *gin.Context) {
 // @Security Bearer
 // @tags Configuration
 func (app *appContext) ModifyConfig(gc *gin.Context) {
+	configurationUpdateMu.Lock()
+	defer configurationUpdateMu.Unlock()
 	var req configDTO
 	gc.BindJSON(&req)
 	// Load a new config, as we set various default values in app.config that shouldn't be stored.
-	tempConfig, _ := ini.ShadowLoad(app.configPath)
+	tempConfig, loadErr := ini.ShadowLoad(app.configPath)
+	if loadErr != nil {
+		respondBool(500, false, gc)
+		return
+	}
 	for _, section := range app.configBase.Sections {
 		ns, ok := req[section.Section]
 		if !ok {
@@ -303,7 +309,7 @@ func (app *appContext) ModifyConfig(gc *gin.Context) {
 	}
 
 	tempConfig.Section("").Key("first_run").SetValue("false")
-	if err := tempConfig.SaveTo(app.configPath); err != nil {
+	if err := saveConfigurationAtomically(tempConfig, app.configPath); err != nil {
 		app.err.Printf(lm.FailedWriting, app.configPath, err)
 		respond(500, err.Error(), gc)
 		return
@@ -342,7 +348,7 @@ func (app *appContext) ModifyConfig(gc *gin.Context) {
 // @tags Configuration
 func (app *appContext) CheckUpdate(gc *gin.Context) {
 	if app.containerManagedUpdates() {
-		gc.JSON(200, checkUpdateDTO{ContainerManaged:true, ManagementReason: "Updates are managed by your container deployment. Promote a published Omnifin image, then recreate this container.", ReleaseURL: "https://github.com/jay739/omnifin/releases"})
+		gc.JSON(200, checkUpdateDTO{ContainerManaged: true, ManagementReason: "Updates are managed by your container deployment. Promote a published Omnifin image, then recreate this container.", ReleaseURL: "https://github.com/jay739/omnifin/releases"})
 		return
 	}
 	if !app.newUpdate {
