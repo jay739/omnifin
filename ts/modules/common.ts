@@ -169,6 +169,7 @@ export class notificationBox implements NotificationBox {
     constructor(box: HTMLDivElement, timeout?: number) {
         this._box = box;
         this._box.classList.add("flex", "flex-col", "gap-2");
+        this._box.setAttribute("aria-live", "polite");
         this.timeout = timeout || 5;
     }
 
@@ -182,7 +183,9 @@ export class notificationBox implements NotificationBox {
             error = window.lang.strings("error") + ":";
         }
         noti.innerHTML = `<div><strong>${error}</strong> ${message}</div>`;
-        const closeButton = document.createElement("span") as HTMLSpanElement;
+        const closeButton = document.createElement("button");
+        closeButton.type = "button";
+        closeButton.setAttribute("aria-label", "Dismiss notification");
         closeButton.classList.add("button", "~critical", "@low");
         closeButton.innerHTML = `<i class="icon ri-close-line"></i>`;
         closeButton.onclick = () => this._close(noti);
@@ -195,7 +198,9 @@ export class notificationBox implements NotificationBox {
         const noti = document.createElement("aside");
         noti.classList.add(...notificationBox.baseClasses, "~positive", "@low", "notification-positive");
         noti.innerHTML = `<div><strong>${bold}</strong> ${message}</div>`;
-        const closeButton = document.createElement("span") as HTMLSpanElement;
+        const closeButton = document.createElement("button");
+        closeButton.type = "button";
+        closeButton.setAttribute("aria-label", "Dismiss notification");
         closeButton.classList.add("button", "~positive", "@low");
         closeButton.innerHTML = `<i class="icon ri-close-line"></i>`;
         closeButton.onclick = () => this._close(noti);
@@ -205,15 +210,7 @@ export class notificationBox implements NotificationBox {
     };
 
     private _close = (noti: HTMLElement) => {
-        noti.classList.remove("animate-slide-in");
-        noti.classList.add("animate-slide-out");
-        noti.addEventListener(
-            window.animationEvent,
-            () => {
-                this._box.removeChild(noti);
-            },
-            false,
-        );
+        noti.remove();
     };
 
     connectionError = () => {
