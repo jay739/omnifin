@@ -590,3 +590,9 @@ html.dark body, html:not(.dark) body { background: var(--background); }
 @media (max-width: 767px) { .of-message-layout { grid-template-columns: 1fr; } }
 
 .of-account-facts { display: grid; grid-template-columns: repeat(auto-fit,minmax(13rem,1fr)); gap: 1rem; padding-block: 0.75rem; border-block: 1px solid var(--border-color); }
+
+#accounts-table .of-column-hidden { display: none !important; }
+#accounts-table[data-density="compact"] td, #accounts-table[data-density="compact"] th { padding: 0.375rem 0.5rem; font-size: 0.8125rem; }
+#accounts-table th { display: table-cell; }
+.of-sort-header { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.25rem 0; background: transparent; font-weight: 500; text-align: start; }
+.of-account-views { border-block: 1px solid var(--border-color); padding-block: 0.625rem; }

@@ -1,3 +1,4 @@
+import {AccountTableViews} from "./modules/account-views.js";
 import {LocalAdministratorSettings} from "./modules/local-administrator.js";
 import {ConnectionsWorkspace} from "./modules/connections.js";
 import {AudiencePicker} from "./modules/audiences.js";
@@ -148,6 +149,7 @@ window.tabs = new TabManager();
 var inviteCreator = new createInvite();
 
 var accounts = new accountsList();
+const accountViews = new AccountTableViews(document.querySelector(".of-account-views"),document.getElementById("accounts-table"),()=>accounts.viewState(),state=>accounts.applyViewState(state),()=>window.tabs.current==="accounts");
 
 const messages = new MessagesWorkspace(document.getElementById("tab-messages"),(ids,document) => accounts.announce(undefined,{name:document.name,subject:document.subject,message:document.message},ids));
 
@@ -367,6 +369,7 @@ document.addEventListener("session-expired", (event: CustomEvent) => {
 login.onLogin = () => {
     stopBackgroundPolling();
     scheduledAnnouncements.enable();
+    void accountViews.load();
     if(window.tabs.current==="settings")void localAdministrator.load();
     unlockSidebar();
     window.updater = new Updater();

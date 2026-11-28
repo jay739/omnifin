@@ -244,6 +244,8 @@ func SortUsersBy(field string) Sorter {
 		return func(a, b *respUser) int {
 			return cmp.Compare(bool2int(a.NotifyThroughEmail), bool2int(b.NotifyThroughEmail))
 		}
+	case "last_login":
+		return func(a, b *respUser) int { return cmp.Compare(a.LastLogin, b.LastLogin) }
 	case "last_active":
 		return func(a, b *respUser) int {
 			return cmp.Compare(a.LastActive, b.LastActive)
