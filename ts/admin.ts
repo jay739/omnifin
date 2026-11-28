@@ -1,3 +1,4 @@
+import {SidebarNavigation} from "./modules/navigation.js";
 import {renderWatchRanking, renderRecentActivity} from "./modules/dashboard-widgets.js";
 import {ScheduledAnnouncements} from "./modules/scheduled-announcements.js";
 import { ThemeManager } from "./modules/theme.js";
@@ -17,6 +18,7 @@ import { setupTooltips } from "./modules/ui.js";
 declare var window: GlobalWindow;
 
 setupTooltips();
+new SidebarNavigation(document.getElementById("omnifin-sidebar"),document.getElementById("of-menu-toggle") as HTMLButtonElement);
 
 const theme = new ThemeManager(document.getElementById("button-theme"));
 
