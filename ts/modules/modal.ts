@@ -34,7 +34,11 @@ export class Modal implements Modal {
     }
     close = (event?: Event, noDispatch?: boolean) => {
         // If we don't check we can mess up a closed modal.
-        if (!this.modal.classList.contains("block") && !this.modal.classList.contains("animate-fade-in")) return;
+        if (
+            !this.modal.classList.contains("block") &&
+            !this.modal.classList.contains("animate-fade-in")
+        )
+            return;
         if (event) {
             event.preventDefault();
         }
@@ -72,7 +76,8 @@ export class Modal implements Modal {
 
     show = () => {
         if (this.modal.classList.contains("animate-fade-in")) return;
-        this._activeBeforeOpen = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        this._activeBeforeOpen =
+            document.activeElement instanceof HTMLElement ? document.activeElement : null;
         this.modal.setAttribute("role", "dialog");
         this.modal.setAttribute("aria-modal", "true");
         this.modal.classList.add("block", "animate-fade-in");

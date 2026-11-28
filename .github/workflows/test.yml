@@ -122,5 +122,8 @@ jobs:
       - name: Container update browser checks
         run: node scripts/container-updates.test.cjs
 
+      - name: Administration interface checks
+        run: node --test scripts/ui-*.test.cjs
+
       - name: Go test
         run: go test -tags "e2ee goolm" -p 1 ./...
