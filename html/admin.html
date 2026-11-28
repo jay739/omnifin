@@ -586,14 +586,15 @@
                     <button type="button" id="button-tab-activity" class="of-nav-item">
                         <i class="ri-history-line"></i><span>{{ .strings.activity }}</span>
                     </button>
+                    <button type="button" id="button-tab-connections" class="of-nav-item"><i class="ri-plug-line" aria-hidden="true"></i><span>Connections</span></button>
                     <button type="button" id="button-tab-settings" class="of-nav-item">
                         <i class="ri-settings-3-line"></i><span>{{ .strings.settings }}</span>
                     </button>
                 </nav>
                 <div class="of-sidebar-footer">
-                    <div class="of-jf-status">
+                    <div class="of-jf-status checking">
                         <span class="of-status-dot"></span>
-                        <span class="of-status-label">Jellyfin Online</span>
+                        <span class="of-status-label">Checking Jellyfin</span>
                     </div>
                     <div class="of-sidebar-actions">
                         {{ template "lang-select.html" . }}
@@ -633,6 +634,7 @@
                     </div>
                 </div>
             </section>
+            <section id="tab-connections" class="flex flex-col gap-4 ui-hidden"><div class="of-workspace-heading"><h1 class="heading">Connections</h1><div class="of-toolbar"><button type="button" class="button ~neutral @low" data-connections-refresh>Refresh status</button><button type="button" class="button ~neutral @low" data-email-check>Check email connection</button></div></div><p class="of-help">Omnifin remains available during a Jellyfin outage. Email connectivity and inbox delivery are separate checks.</p><div class="card overflow-x-auto"><table class="table"><thead><tr><th scope="col">Service</th><th scope="col">Status</th><th scope="col">Details</th><th scope="col">Last checked</th></tr></thead><tbody></tbody></table><p data-connections-status role="status" aria-live="polite"></p></div><div class="card"><h2 class="heading">During a Jellyfin outage</h2><p>Use the configured local administrator account to create invitations, manage saved contacts and send email through a reachable provider.</p><p class="of-help">Jellyfin account creation, Jellyfin password changes, account enable or disable, and fresh playback statistics need Jellyfin online.</p></div></section>
             <section id="tab-messages" class="flex flex-col gap-4 ui-hidden">
                 <div class="of-workspace-heading"><h1 class="heading">Messages</h1><div class="of-toolbar"><button type="button" class="button ~neutral @low" id="message-schedule-history">Scheduled messages and history</button><button type="button" class="button ~neutral @low" id="message-new">New draft</button></div></div>
                 <p class="of-help">Drafts and templates are saved on this Omnifin server. Select recipients, preview their message, and review delivery before sending.</p>

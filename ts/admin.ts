@@ -1,3 +1,4 @@
+import {ConnectionsWorkspace} from "./modules/connections.js";
 import {AudiencePicker} from "./modules/audiences.js";
 import {MessagesWorkspace} from "./modules/messages-workspace.js";
 import {watchControls} from "./modules/interface-controls.js";
@@ -157,6 +158,7 @@ var activity = new activityList();
 
 window.invites = new DOMInviteList();
 
+const connections = new ConnectionsWorkspace(document.getElementById("tab-connections"));
 var settings = new settingsList();
 
 var profiles = new ProfileEditor();
@@ -168,7 +170,7 @@ let navigated = false;
 
 // load tabs
 const tabs: { id: string; url: string; reloader: () => void; unloader?: () => void }[] = [];
-[new Workspace("overview", "", () => {renderActivityWidget();renderWatchWidget();}), window.invites, accounts, messages, activity, settings].forEach((p: AsTab) => {
+[new Workspace("overview", "", () => {renderActivityWidget();renderWatchWidget();}), window.invites, accounts, messages, activity, connections, settings].forEach((p: AsTab) => {
     let t: { id: string; url: string; reloader: (previous?: AsTab) => void; unloader?: () => void } = {
         id: p.tabName,
         url: p.pagePath,
@@ -234,12 +236,9 @@ const setJellyfinStatus = (state: "online" | "offline" | "checking") => {
     }
 };
 
-const checkJellyfinStatus = () => {
-    _get("/users/count", null, (req: XMLHttpRequest) => {
-        if (req.readyState != 4) return;
-        setJellyfinStatus(req.status === 200 ? "online" : "offline");
-    });
-};
+const applyConnectionStatus = (result:any) => {const jellyfin=(result.services||[]).find(service=>service.service==="Jellyfin");setJellyfinStatus(jellyfin?.state==="online"?"online":"offline");};
+document.addEventListener("connection-status",(event:CustomEvent)=>applyConnectionStatus(event.detail));
+const checkJellyfinStatus = () => {_get("/system/connections",null,req=>{if(req.readyState===4){if(req.status===200)applyConnectionStatus(req.response);else setJellyfinStatus("checking");}},true);};
 
 const activityTypeIcon = (t: string): string => {
     switch (t) {
