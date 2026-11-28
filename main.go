@@ -24,7 +24,6 @@ import (
 	"github.com/fatih/color"
 	"github.com/goccy/go-yaml"
 	"github.com/hrfee/mediabrowser"
-	"github.com/lithammer/shortuuid/v3"
 	"gopkg.in/ini.v1"
 
 	"github.com/jay739/omnifin/common"
@@ -552,11 +551,6 @@ func start(asDaemon, firstCall bool) {
 		app.jellyfinLogin = true
 		if jfLogin, _ := app.config.Section("ui").Key("jellyfin_login").Bool(); !jfLogin {
 			app.jellyfinLogin = false
-			user := User{}
-			user.UserID = shortuuid.New()
-			user.Username = app.config.Section("ui").Key("username").String()
-			user.Password = app.config.Section("ui").Key("password").String()
-			app.adminUsers = append(app.adminUsers, user)
 			app.info.Println(lm.UsingLocalAuth)
 		} else {
 			app.debug.Println(lm.UsingJellyfinAuth)
@@ -565,6 +559,8 @@ func start(asDaemon, firstCall bool) {
 				app.authJf.Verbose = true
 			}
 		}
+
+		app.configureLocalAdministrator()
 
 		app.userCache = NewUserCache(
 			time.Minute*time.Duration(app.config.Section("jellyfin").Key("web_cache_async_timeout").MustInt()),

@@ -341,6 +341,17 @@ func (app *appContext) validateJellyfinCredentials(username, password string, gc
 	return
 }
 
+// configureLocalAdministrator loads local-only sign-in or the explicitly enabled administrator fallback.
+func (app *appContext) configureLocalAdministrator() {
+	ui := app.config.Section("ui")
+	username, password := ui.Key("username").String(), ui.Key("password").String()
+	if app.jellyfinLogin && (!ui.Key("local_admin_fallback").MustBool(false) || username == "" || password == "") {
+		return
+	}
+	user := User{UserID: shortuuid.New(), Username: username, Password: password}
+	app.adminUsers = append(app.adminUsers, user)
+}
+
 // @Summary Grabs an API token using username & password.
 // @description If viewing docs locally, click the lock icon next to this, login with your normal omnifin credentials. Click 'try it out', then 'execute' and an API Key will be returned, copy it (not including quotes). On any of the other routes, click the lock icon and set the API key as "Bearer `your api key`".
 // @Produce json

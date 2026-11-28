@@ -433,3 +433,9 @@ This measures the HTTP listener, not Jellyfin or email readiness. An optional in
 ### Container updates
 
 Docker builds do not poll the inherited binary updater or replace their running executable. The About dialog explains that updates belong to the container deployment and links to Omnifin releases. The update API reports `container_managed` and rejects attempts to apply a binary update, including stale update information. This applies even when the in-app update preference is enabled. Promote a published image through the deployment process and recreate the Omnifin container.
+
+### Local administrator access alongside Jellyfin sign-in
+
+Keep `[ui] jellyfin_login = true` for existing Jellyfin accounts. Set `[ui] local_admin_fallback = true` to also enable the local Omnifin administrator credentials configured in `[ui] username` and `password`. The fallback is disabled by default and requires both local credential fields. Local administrator login, token renewal, invitations, and messaging remain available while Jellyfin is unreachable. Ordinary user sign-in continues through Jellyfin.
+
+The login form identifies the expected account type and displays failures directly beside the credentials. Error notifications remain above the sign-in overlay, including when a saved session expires while another dialog is open.
