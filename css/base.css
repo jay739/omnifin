@@ -24,6 +24,7 @@
     --primary: #895516;
     --primary-bright: #d5a35b;
     --primary-deep: #76470e;
+    --primary-hover: #76470e;
     --primary-rgb: 137, 85, 22;
     --primary-gradient: var(--primary);
     --background: #f4f5f6;
@@ -54,6 +55,7 @@
     --primary: #d5a35b;
     --primary-bright: #e7bb7c;
     --primary-deep: #895516;
+    --primary-hover: #e7bb7c;
     --primary-rgb: 213, 163, 91;
     --primary-gradient: var(--primary);
     --background: #141619;
@@ -547,6 +549,7 @@ html.dark body, html:not(.dark) body { background: var(--background); }
 .of-layout .button, .modal .button, .of-menu-toggle { border: 1px solid var(--border-color); border-radius: 0.25rem; background: var(--surface-raised); color: var(--foreground); box-shadow: none; font-weight: 500; letter-spacing: 0; text-transform: none; }
 .of-layout .button:hover:not([disabled]), .modal .button:hover:not([disabled]) { background: var(--muted); border-color: var(--muted-foreground); }
 .of-layout .button.\~urge, .modal .button.\~urge { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.of-layout .button.\~urge:hover:not([disabled]), .modal .button.\~urge:hover:not([disabled]) { background: var(--primary-hover); color: var(--on-primary); border-color: var(--primary-hover); }
 .of-layout a.button, .modal a.button { color: var(--foreground) !important; }
 .of-layout a.button.\~urge, .modal a.button.\~urge { color: var(--on-primary) !important; }
 .of-layout a.button.\~critical, .modal a.button.\~critical { color: var(--negative) !important; }
