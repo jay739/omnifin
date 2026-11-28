@@ -15,24 +15,29 @@
     --border-width-2: 3px;
     --border-width-4: 5px;
     --border-width-8: 8px;
-    font-family: 'Inter', 'Hanken Grotesk', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+    font-family: 'Hanken Grotesk', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
 
-    --bg-light: #ffffff;
-    --bg-dark: #000000;
+    --bg-light: #f4f5f6;
+    --bg-dark: #141619;
 
     /* Omnifin design tokens (single amber hue) */
-    --primary: #d97706;
-    --primary-bright: #f59e0b;
-    --primary-deep: #b45309;
-    --primary-rgb: 217, 119, 6;
-    --primary-gradient: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-    --background: #ffffff;
-    --foreground: #1c1917;
-    --muted: #fafaf9;
-    --muted-foreground: #78716c;
-    --border-color: #e7e5e4;
-    --card-bg: #ffffff;
-    --sidebar-bg: #fafaf9;
+    --primary: #895516;
+    --primary-bright: #d5a35b;
+    --primary-deep: #76470e;
+    --primary-rgb: 137, 85, 22;
+    --primary-gradient: var(--primary);
+    --background: #f4f5f6;
+    --foreground: #252a31;
+    --muted: #edf0f3;
+    --muted-foreground: #5d6875;
+    --border-color: #d3d8de;
+    --card-bg: #f4f5f6;
+    --sidebar-bg: #edf0f3;
+    --surface-raised: #ffffff;
+    --on-primary: #ffffff;
+    --positive: #226b48;
+    --negative: #9c3232;
+    --info: #285f8f;
 
     color-scheme: light;
 }
@@ -46,18 +51,23 @@
     color-scheme: dark !important;
 
     /* Omnifin dark design tokens (AMOLED + amber) */
-    --primary: #f59e0b;
-    --primary-bright: #fbbf24;
-    --primary-deep: #d97706;
-    --primary-rgb: 245, 158, 11;
-    --primary-gradient: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
-    --background: #000000;
-    --foreground: #fafaf9;
-    --muted: #0a0a0a;
-    --muted-foreground: #a8a29e;
-    --border-color: #292524;
-    --card-bg: #0a0a0a;
-    --sidebar-bg: #000000;
+    --primary: #d5a35b;
+    --primary-bright: #e7bb7c;
+    --primary-deep: #895516;
+    --primary-rgb: 213, 163, 91;
+    --primary-gradient: var(--primary);
+    --background: #141619;
+    --foreground: #edf0f3;
+    --muted: #1c1f23;
+    --muted-foreground: #abb3bd;
+    --border-color: #363b42;
+    --card-bg: #1c1f23;
+    --sidebar-bg: #181b1f;
+    --surface-raised: #24282d;
+    --on-primary: #251a0b;
+    --positive: #73c79d;
+    --negative: #f29d9d;
+    --info: #9abfe2;
 }
 
 .dark body {
@@ -462,7 +472,7 @@ div.card:contains(section.banner.footer) {
     text-align: center !important;
 }
 
-input[type="checkbox" i], [class^="ri-"], [class*=" ri-"], .ri-refresh-line:before, .modal-close {
+input[type="checkbox" i], .modal-close {
     cursor: pointer;
 }
 
@@ -527,65 +537,48 @@ section.section:not(.\~neutral) {
     font-size: 16px !important;
 }
 
-/* ============================================================
-   Omnifin visual identity overrides
-   ============================================================ */
-
-/* Selection highlight */
-::selection {
-    background-color: var(--primary);
-    color: #fff;
-}
-
-/* Focus ring — indigo instead of browser default */
-*:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
-}
-
-/* Thin, minimal scrollbar */
-::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-}
-
-::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-    background: var(--muted-foreground);
-    border-radius: 10px;
-    opacity: 0.4;
-}
-
-::-webkit-scrollbar-thumb:hover {
-    opacity: 0.7;
-}
-
-/* Card visual upgrade — rounder corners, subtle shadow */
-.card {
-    border-radius: 0.75rem !important;
-}
-
-/* Theme-color header meta update is in header.txt; update body background for dark to match */
-.dark body {
-    background-color: #09090b;
-}
-
-/* Mono font for code/version numbers */
-.font-mono, code, pre:not(code-input *) {
-    font-family: 'JetBrains Mono', 'Fira Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-}
-
-/* Make notification dots use emerald for online/positive states */
-.circle.\~positive {
-    background-color: #10b981;
-}
-
-/* Tighten card padding on mobile */
-@media (max-width: 640px) {
-    .card {
-        padding: 1rem;
-    }
-}
+/* Shared administration components. Layout rules live in omnifin.css. */
+::selection { background: var(--primary); color: var(--on-primary); }
+*:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+body { color: var(--foreground); }
+html.dark body, html:not(.dark) body { background: var(--background); }
+.of-layout .card, .modal .card { border: 1px solid var(--border-color); border-radius: 0.375rem !important; box-shadow: none; background: var(--card-bg); color: var(--foreground); }
+.of-layout .card .card { background: transparent; }
+.of-layout .button, .modal .button, .of-menu-toggle { border: 1px solid var(--border-color); border-radius: 0.25rem; background: var(--surface-raised); color: var(--foreground); box-shadow: none; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.of-layout .button:hover:not([disabled]), .modal .button:hover:not([disabled]) { background: var(--muted); border-color: var(--muted-foreground); }
+.of-layout .button.\~urge, .modal .button.\~urge { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.of-layout a.button, .modal a.button { color: var(--foreground) !important; }
+.of-layout a.button.\~urge, .modal a.button.\~urge { color: var(--on-primary) !important; }
+.of-layout a.button.\~critical, .modal a.button.\~critical { color: var(--negative) !important; }
+.of-layout .button.\~critical, .modal .button.\~critical { color: var(--negative); }
+.of-layout .button.\~positive, .modal .button.\~positive { color: var(--positive); }
+.of-layout .chip, .modal .chip { border-radius: 0.25rem; background: var(--surface-raised); color: var(--foreground); }
+.of-layout .aside, .modal .aside { background: var(--surface-raised); color: var(--foreground); border: 1px solid var(--border-color); border-radius: 0.25rem; }
+.of-layout .aside.\~info, .modal .aside.\~info { color: var(--info); }
+.of-layout .aside.\~critical, .modal .aside.\~critical, #notification-box .notification-error { color: var(--negative); background: var(--card-bg); border-color: var(--negative); }
+#notification-box .notification-positive { background: var(--card-bg); color: var(--positive); border-color: var(--positive); }
+.of-layout .input, .of-layout textarea, .modal .input, .modal textarea, .of-layout select, .modal select { background: var(--background); color: var(--foreground); border: 1px solid var(--border-color); border-radius: 0.25rem; min-height: 2.25rem; box-shadow: none; }
+.of-layout .heading, .modal .heading, .of-layout .text-3xl { font-size: 1.5rem; line-height: 1.3; font-weight: 700; letter-spacing: -0.015em; }
+.of-layout .supra, .modal .supra { font-size: 0.8125rem; letter-spacing: 0; text-transform: none; font-weight: 500; }
+.of-layout .table { width: 100%; font-variant-numeric: tabular-nums; }
+.of-layout .table th { font-size: 0.8125rem; font-weight: 500; color: var(--muted-foreground); border-bottom: 1px solid var(--border-color); text-align: start; }
+.of-layout .table td { border-bottom: 1px solid var(--border-color); vertical-align: middle; }
+.of-ranking-table th:not(:first-child), .of-ranking-table td:not(:first-child) { text-align: end; }
+.of-ranking-table td:first-child { overflow-wrap: anywhere; }
+.of-muted { color: var(--muted-foreground); }
+.of-activity-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 1rem; padding-block: 0.375rem; border-bottom: 1px solid var(--border-color); }
+.of-activity-row time { font-size: 0.75rem; color: var(--muted-foreground); white-space: nowrap; }
+.of-jf-status .of-status-dot { box-shadow: none !important; }
+.of-status-label { font-size: 0.75rem; text-transform: none; letter-spacing: 0; font-weight: 500; }
+.of-nav-item { border-radius: 0.25rem; }
+.modal { overscroll-behavior: contain; }
+.modal-close { min-width: 2rem; min-height: 2rem; border-radius: 0.25rem; }
+.font-mono, code, pre:not(code-input *) { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+#accounts-announcements-notice { font-size: 0.875rem; }
+#accounts-announcements-notice .aside { padding: 0.625rem 0.75rem; }
+.of-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.of-workspace-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.of-field { display: flex; flex-direction: column; gap: 0.375rem; }
+.of-field > label { font-size: 0.875rem; font-weight: 500; }
+.of-help { font-size: 0.8125rem; color: var(--muted-foreground); }
+@media (max-width: 640px) { .card { padding: 1rem; } .of-activity-row { grid-template-columns: 1fr; gap: 0.125rem; } }
