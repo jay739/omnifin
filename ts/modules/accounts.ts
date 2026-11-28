@@ -98,6 +98,7 @@ interface UserDTO {
     name: string;
     email: string | undefined;
     notify_email: boolean;
+    last_login?: number;
     last_active: number;
     admin: boolean;
     disabled: boolean;
@@ -263,6 +264,8 @@ class User extends TableRow implements UserDTO, SearchableItem {
     private _expiryUnix: number;
     private _lastActive: HTMLTableDataCellElement;
     private _lastActiveUnix: number;
+    private _lastLogin: HTMLTableDataCellElement;
+    private _lastLoginUnix = 0;
     private _watchTime: HTMLTableDataCellElement;
     private _notifyDropdown: HTMLDivElement;
     private _label: HTMLInputElement;
@@ -727,13 +730,15 @@ class User extends TableRow implements UserDTO, SearchableItem {
         }
     }
 
+    get last_login(): number {return this._lastLoginUnix;}
+    set last_login(value: number) {this._lastLoginUnix=Number(value)||0;this._lastLogin.textContent=this._lastLoginUnix?new Date(this._lastLoginUnix*1000).toLocaleString(undefined,{year:"numeric",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",timeZoneName:"short"}):"Not recorded";}
     get last_active(): number {
         return this._lastActiveUnix;
     }
     set last_active(unix: number) {
         this._lastActiveUnix = unix;
         if (unix == 0) {
-            this._lastActive.textContent == "n/a";
+            this._lastActive.textContent = "Not recorded";
         } else {
             this._lastActive.textContent = toDateString(new Date(unix * 1000));
         }
@@ -807,6 +812,7 @@ class User extends TableRow implements UserDTO, SearchableItem {
         }
         innerHTML += `
         <td class="accounts-expiry"></td>
+        <td class="accounts-last-login whitespace-nowrap"></td>
         <td class="accounts-last-active whitespace-nowrap"></td>
         `;
         if (window.watchStatsEnabled) {
@@ -841,6 +847,7 @@ class User extends TableRow implements UserDTO, SearchableItem {
         this._discord = this._row.querySelector(".accounts-discord") as HTMLTableDataCellElement;
         this._matrix = this._row.querySelector(".accounts-matrix") as HTMLTableDataCellElement;
         this._expiry = this._row.querySelector(".accounts-expiry") as HTMLTableDataCellElement;
+        this._lastLogin = this._row.querySelector(".accounts-last-login") as HTMLTableDataCellElement;
         this._lastActive = this._row.querySelector(".accounts-last-active") as HTMLTableDataCellElement;
         if (window.watchStatsEnabled) {
             this._watchTime = this._row.querySelector(".accounts-watch-time") as HTMLTableDataCellElement;
@@ -1004,6 +1011,7 @@ class User extends TableRow implements UserDTO, SearchableItem {
         this.discord = user.discord;
         this.telegram = user.telegram;
         this.matrix = user.matrix;
+        this.last_login = user.last_login;
         this.last_active = user.last_active;
         this.admin = user.admin;
         this.disabled = user.disabled;
@@ -1145,6 +1153,8 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
         }
     };
 
+    viewState(): {search:string;sort_field:string;ascending:boolean} {return {search:(document.getElementById("accounts-search") as HTMLInputElement).value,sort_field:this._search.sortField,ascending:this._search.ascending};}
+    applyViewState(state:{search:string;sort_field:string;ascending:boolean}):void {if(this._inDetails)this.closeDetails();const field=this._columns[state.sort_field]?state.sort_field:"name";this._columns[field].setSort(state.ascending);this._search.setQueryParam(state.search);}
     private _inDetails: boolean = false;
     details(jfId?: string) {
         if (!jfId) jfId = this.users.keys().next().value;
@@ -1650,6 +1660,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
             "matrix",
             "discord",
             "expiry",
+            "last-login",
             "last-active",
             "referrals",
         ];
@@ -1661,6 +1672,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
             "matrix",
             "discord",
             "expiry",
+            "last_login",
             "last_active",
             "referrals_enabled",
         ];
@@ -3062,6 +3074,7 @@ class Column {
         this._header = header;
         this._name = name;
         this._headerContent = this._header.textContent;
+        this.hideIcon();
         this._getter = getter;
         this._ascending = true;
         this._active = false;
@@ -3073,7 +3086,7 @@ class Column {
                 return;
             }
             this._active = true;
-            this._header.setAttribute("aria-sort", this._headerContent);
+            this._header.setAttribute("aria-sort", this._ascending ? "ascending" : "descending");
             this.updateHeader();
             document.dispatchEvent(new CustomEvent("header-click", { detail: this._name }));
         });
@@ -3095,16 +3108,10 @@ class Column {
         this._cardSortingByIcon = this._card.querySelector(".sorting-by-direction");
     }
 
-    hideIcon = () => {
-        this._header.textContent = this._headerContent;
-    };
-
-    updateHeader = () => {
-        this._header.innerHTML = `
-        <span class="">${this._headerContent}</span>
-        <i class="ri-arrow-${this._ascending ? "up" : "down"}-s-line" aria-hidden="true"></i>
-        `;
-    };
+    private renderHeader(withDirection:boolean):void {const button=document.createElement("button");button.type="button";button.className="of-sort-header";button.textContent=this._headerContent;button.setAttribute("aria-label","Sort by "+this._headerContent);if(withDirection){const icon=document.createElement("i");icon.className=this._ascending?"ri-arrow-up-s-line":"ri-arrow-down-s-line";icon.setAttribute("aria-hidden","true");button.appendChild(icon);}this._header.replaceChildren(button);}
+    hideIcon = () => {this.renderHeader(false);};
+    updateHeader = () => {this.renderHeader(true);};
+    setSort(ascending:boolean):void {this._active=true;this._ascending=ascending;this._header.setAttribute("aria-sort",ascending?"ascending":"descending");this.updateHeader();document.dispatchEvent(new CustomEvent("header-click",{detail:this._name}));}
 
     asElement = () => {
         return this._card;
@@ -3124,7 +3131,7 @@ class Column {
         }
         if (!this._active) return;
         this.updateHeader();
-        this._header.setAttribute("aria-sort", this._headerContent);
+        this._header.setAttribute("aria-sort", this._ascending ? "ascending" : "descending");
         document.dispatchEvent(new CustomEvent("header-click", { detail: this._name }));
     }
 

@@ -110,6 +110,10 @@ The Connections page reports Omnifin, Jellyfin and email separately. Jellyfin fa
 
 Settings includes the single local administrator account. A blank replacement password keeps the configured password. Saving requires an Omnifin restart before the credentials change, and the panel shows the currently active account and pending restart state. Local sign-in cannot be disabled when it is the only configured login method.
 
+### Personal account-table views
+
+Save column visibility, comfortable or compact spacing, search, and sorting as a named view in Accounts. Views are stored on the server for the signed-in administrator, with the selected view remembered in this browser. Username remains visible. Last-login timestamps include the browser timezone and can be sorted independently of last activity.
+
 ### Scheduled announcements
 
 The announce modal has a **"Send at"** datetime picker. Leave blank to send now (original behaviour); fill with a future time to queue the announcement. A background daemon polls every 60s, dispatches due items via the same multi-channel pipeline (email/Telegram/Discord/Matrix), and marks them sent. Queue persists across restarts.

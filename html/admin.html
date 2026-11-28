@@ -825,6 +825,7 @@
                         <div id="accounts-sort-by-field"></div>
                         <span id="accounts-filter-area" class="flex flex-row gap-2 flex-wrap"></span>
                     </div>
+                    <details class="of-account-views"><summary>Table layout and saved views</summary><div class="of-toolbar"><label>View <select class="input" data-view-select><option value="">Default view</option></select></label><label>Name <input class="input" data-view-name maxlength="160" autocomplete="off"></label><label>Spacing <select class="input" data-view-density><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label><button type="button" class="button ~neutral @low" data-view-save>Save view</button><button type="button" class="button ~critical @low" data-view-delete>Delete saved view</button></div><div class="of-toolbar" data-view-columns></div><p class="of-help">Views save visible columns, spacing, sorting and search filters for your administrator account. The active view is remembered in this browser.</p><p data-view-status role="status" aria-live="polite"></p><div data-view-confirm hidden></div></details>
                     <div class="supra sm">{{ .strings.actions }}</div>
                     <div id="accounts-announcements-notice" class="mb-2 w-full max-w-4xl" role="region" aria-label="{{ .strings.announcementsNoticeRegionLabel }}"></div>
                     <div class="flex flex-row flex-wrap gap-3">
