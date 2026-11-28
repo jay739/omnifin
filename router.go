@@ -182,6 +182,7 @@ func (app *appContext) loadRoutes(router *gin.Engine) {
 		if len(routePrefixes) == 1 || p != "" || PAGES.Admin != "" {
 			router.GET(p+PAGES.Admin+"/accounts", app.AdminPage)
 		}
+		router.GET(p+PAGES.Admin+"/invitations", app.AdminPage)
 		router.GET(p+PAGES.Admin+"/settings", app.AdminPage)
 		router.GET(p+PAGES.Admin+"/activity", app.AdminPage)
 		router.GET(p+PAGES.Admin+"/accounts/user/:userID", app.AdminPage)

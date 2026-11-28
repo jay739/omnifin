@@ -1,3 +1,4 @@
+import {Workspace} from "./modules/workspace.js";
 import {SidebarNavigation} from "./modules/navigation.js";
 import {renderWatchRanking, renderRecentActivity} from "./modules/dashboard-widgets.js";
 import {ScheduledAnnouncements} from "./modules/scheduled-announcements.js";
@@ -158,7 +159,7 @@ let navigated = false;
 
 // load tabs
 const tabs: { id: string; url: string; reloader: () => void; unloader?: () => void }[] = [];
-[window.invites, accounts, activity, settings].forEach((p: AsTab) => {
+[new Workspace("overview", "", () => {renderActivityWidget();renderWatchWidget();}), window.invites, accounts, activity, settings].forEach((p: AsTab) => {
     let t: { id: string; url: string; reloader: (previous?: AsTab) => void; unloader?: () => void } = {
         id: p.tabName,
         url: p.pagePath,
@@ -190,8 +191,8 @@ const tabs: { id: string; url: string; reloader: () => void; unloader?: () => vo
 
 let matchedTab = false;
 for (const tab of tabs) {
-    if (window.location.pathname.startsWith(window.pages.Base + window.pages.Current + "/" + tab.url)) {
-        window.tabs.switch(tab.url, true);
+    if (tab.url ? window.location.pathname.startsWith(window.pages.Base + window.pages.Current + "/" + tab.url) : window.location.pathname.replace(/\/$/, "") === window.pages.Base + window.pages.Current) {
+        window.tabs.switch(tab.id, true);
         matchedTab = true;
     }
 }
