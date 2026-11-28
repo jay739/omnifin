@@ -1,3 +1,5 @@
+import {configureBulkReview, reviewOperation} from "./bulk-review.js";
+import {documentRequest} from "./messages-workspace.js";
 import {
     _get,
     _post,
@@ -2122,6 +2124,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
         const button = form.querySelector(".submit") as HTMLSpanElement;
         if (this._announceNameLabel.classList.contains("ui-hidden")) {
             this._announceNameLabel.classList.remove("ui-hidden");
+            form.dataset.reviewBypass = "true";
             form.onsubmit = this.saveAnnouncement;
             button.textContent = window.lang.get("strings", "saveAsTemplate");
             this._announceSaveButton.classList.add("ui-hidden");
@@ -2159,7 +2162,9 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
         const modalHeader = document.getElementById("header-announce");
         modalHeader.textContent = window.lang.quantity("announceTo", (recipientIDs || this._collectUsers()).length);
         const form = document.getElementById("form-announce") as HTMLFormElement;
+        form.dataset.reviewBypass="false";
         let list = recipientIDs || this._collectUsers();
+        configureBulkReview(document.getElementById("form-announce") as HTMLFormElement,{action:"Send announcement",operation:"announcement",users:list});
         const button = form.querySelector(".submit") as HTMLSpanElement;
         removeLoader(button);
         button.textContent = window.lang.get("strings", "send");
@@ -2437,6 +2442,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
         const form = document.getElementById("form-delete-user") as HTMLFormElement;
         const button = form.querySelector(".submit") as HTMLSpanElement;
         let list = this._collectUsers();
+        configureBulkReview(document.getElementById("form-delete-user") as HTMLFormElement,{action:"Change account status",operation:"account-status",users:list});
         if (this._shouldEnable) {
             modalHeader.textContent = window.lang.quantity("reEnableUsers", list.length);
             button.textContent = window.lang.strings("reEnable");
@@ -2491,6 +2497,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
     deleteUsers = () => {
         const modalHeader = document.getElementById("header-delete-user");
         let list = this._collectUsers();
+        configureBulkReview(document.getElementById("form-delete-user") as HTMLFormElement,{action:"Delete accounts",operation:"delete",users:list});
         modalHeader.textContent = window.lang.quantity("deleteNUsers", list.length);
         const form = document.getElementById("form-delete-user") as HTMLFormElement;
         const button = form.querySelector(".submit") as HTMLSpanElement;
@@ -2600,6 +2607,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
         const modalHeader = document.getElementById("header-modify-user");
         modalHeader.textContent = window.lang.quantity("modifySettingsFor", this._collectUsers().length);
         let list = this._collectUsers();
+        configureBulkReview(document.getElementById("form-modify-user") as HTMLFormElement,{action:"Apply account settings",operation:"settings",users:list});
 
         (() => {
             let innerHTML = "";
@@ -2697,6 +2705,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
         const modalHeader = document.getElementById("header-enable-referrals-user");
         modalHeader.textContent = window.lang.quantity("enableReferralsFor", this._collectUsers().length);
         let list = this._collectUsers();
+        configureBulkReview(document.getElementById("form-enable-referrals-user") as HTMLFormElement,{action:"Change referrals",operation:"referrals",users:list});
 
         // Check if we're disabling or enabling
         if (this.users.get(list[0]).referrals_enabled) {
@@ -2800,29 +2809,13 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
         window.modals.enableReferralsUser.show();
     };
 
-    removeExpiry = () => {
-        const list = this._collectUsers();
-
-        let success = true;
-        for (let id of list) {
-            _delete("/users/" + id + "/expiry", null, (req: XMLHttpRequest) => {
-                if (req.readyState != 4) return;
-                if (req.status != 200) {
-                    success = false;
-                    return;
-                }
-            });
-            if (!success) break;
-        }
-
-        if (success) {
-            window.notifications.customSuccess(
-                "modifySettingsSuccess",
-                window.lang.quantity("appliedSettings", list.length),
-            );
-        } else {
-            window.notifications.customError("modifySettingsError", window.lang.notif("errorSettingsFailed"));
-        }
+    removeExpiry = async () => {
+        const users = this._collectUsers();
+        if (!users.length || !await reviewOperation({action:"Remove account expiry",operation:"expiry",users})) return;
+        const results = await Promise.allSettled(users.map(id=>documentRequest("DELETE","/users/"+encodeURIComponent(id)+"/expiry")));
+        const failed=results.filter(result=>result.status==="rejected").length;
+        if(failed)window.notifications.customError("modifySettingsError",(users.length-failed)+" accounts updated; "+failed+" failed. Check the account list before retrying.");
+        else window.notifications.customSuccess("modifySettingsSuccess","Removed expiry from "+users.length+" accounts.");
         this.reload();
     };
 
@@ -2886,6 +2879,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
 
     extendExpiry = (enableUser?: boolean) => {
         const list = this._collectUsers();
+        configureBulkReview(document.getElementById("form-extend-expiry") as HTMLFormElement,{action:"Change account expiry",operation:"expiry",users:list});
         let applyList: string[] = [];
         for (let id of list) {
             applyList.push(id);
