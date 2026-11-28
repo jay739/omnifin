@@ -1,4 +1,4 @@
-import {renderWatchRanking} from "./modules/dashboard-widgets.js";
+import {renderWatchRanking, renderRecentActivity} from "./modules/dashboard-widgets.js";
 import {ScheduledAnnouncements} from "./modules/scheduled-announcements.js";
 import { ThemeManager } from "./modules/theme.js";
 import { lang, LangFile, loadLangSelector } from "./modules/lang.js";
@@ -280,28 +280,7 @@ const renderActivityWidget = () => {
                 return;
             }
             list.innerHTML = "";
-            const fmt = (ts: number) => {
-                const d = new Date(ts * 1000);
-                const diff = (Date.now() - d.getTime()) / 1000;
-                if (diff < 60) return `${Math.floor(diff)}s ago`;
-                if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-                if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-                return `${Math.floor(diff / 86400)}d ago`;
-            };
-            const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-            for (const a of acts) {
-                const row = document.createElement("div");
-                row.className = "flex flex-row items-center gap-2";
-                const who = esc(a.username || a.source_username || ";");
-                const type = esc(a.type);
-                const value = a.value ? ` <span class="opacity-50">(${esc(a.value)})</span>` : "";
-                row.innerHTML = `
-                    <i class="${activityTypeIcon(a.type)} opacity-70"></i>
-                    <span class="font-mono text-xs opacity-60 w-16">${fmt(a.time)}</span>
-                    <span class="truncate"><strong>${who}</strong> · <span class="opacity-70">${type}</span>${value}</span>
-                `;
-                list.appendChild(row);
-            }
+            for (const item of acts) list.appendChild(renderRecentActivity(item));
         },
         true,
     );

@@ -67,3 +67,68 @@ export function renderWatchRanking(root: HTMLElement, markdown: string, empty: s
     message.textContent = empty;
     root.appendChild(message);
 }
+
+export interface RecentActivity {
+    type: string;
+    username?: string;
+    source_username?: string;
+    source_type?: string;
+    value?: string;
+    time: number;
+}
+export function activitySummary(activity: RecentActivity): { actor: string; action: string } {
+    const actions: Record<string, string> = {
+        creation: "Created an account",
+        accountCreation: "Created an account",
+        deletion: "Deleted an account",
+        disabled: "Disabled an account",
+        enabled: "Enabled an account",
+        contactLinked: "Linked a contact method",
+        contactUnlinked: "Unlinked a contact method",
+        changePassword: "Changed a password",
+        resetPassword: "Reset a password",
+        createInvite: "Created an invitation",
+        deleteInvite: "Deleted an invitation",
+        announcement_sent: "Sent an announcement",
+    };
+    const automatic = activity.source_type === "daemon";
+    return {
+        actor:
+            activity.source_username ||
+            (automatic ? "Automatic task" : activity.username) ||
+            "Unknown actor",
+        action:
+            automatic && activity.type === "deleteInvite"
+                ? "Invitation expired"
+                : actions[activity.type] || "Updated an account",
+    };
+}
+export function renderRecentActivity(activity: RecentActivity): HTMLElement {
+    const row = document.createElement("div");
+    row.className = "of-activity-row";
+    const summary = activitySummary(activity);
+    const message = document.createElement("span");
+    const actor = document.createElement("strong");
+    actor.textContent = summary.actor;
+    message.append(actor, document.createTextNode(" · " + summary.action));
+    if (activity.value) {
+        const value = document.createElement("span");
+        value.className = "of-muted";
+        value.textContent = " (" + activity.value + ")";
+        message.appendChild(value);
+    }
+    const time = document.createElement("time");
+    const date = new Date(activity.time * 1000);
+    if (Number.isFinite(date.getTime())) {
+        time.dateTime = date.toISOString();
+        time.textContent = new Intl.DateTimeFormat(undefined, {
+            month: "short",
+            day: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+        }).format(date);
+        time.title = date.toLocaleString();
+    } else time.textContent = "Time unavailable";
+    row.append(message, time);
+    return row;
+}
