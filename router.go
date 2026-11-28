@@ -245,6 +245,7 @@ func (app *appContext) loadRoutes(router *gin.Engine) {
 		api.POST(p+"/users", app.SearchUsers)
 		api.POST(p+"/users/count", app.GetFilteredUserCount)
 		api.POST(p+"/users/filter", app.FilterUsers)
+		api.POST(p+"/users/operation-review", app.ReviewOperation)
 		api.GET(p+"/audiences", app.ListAudiences)
 		api.POST(p+"/audiences", app.SaveAudience)
 		api.DELETE(p+"/audiences/:id", app.DeleteAudience)
