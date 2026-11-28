@@ -20,3 +20,26 @@ test("watch rankings render the actual statistics table contract", () => {
     assert.equal(root.querySelector("table"), null);
     dom.window.close();
 });
+
+test("recent activity uses readable actions and explicit missing actors", () => {
+    const dom = setup();
+    const { activitySummary, renderRecentActivity } = load("ts/modules/dashboard-widgets.ts");
+    assert.deepEqual(activitySummary({ type: "createInvite", time: 0 }), {
+        actor: "Unknown actor",
+        action: "Created an invitation",
+    });
+    assert.equal(
+        activitySummary({ type: "deleteInvite", source_type: "daemon", time: 0 }).action,
+        "Invitation expired",
+    );
+    const row = renderRecentActivity({
+        type: "createInvite",
+        source_username: "Operator",
+        value: "Example",
+        time: 1000,
+    });
+    assert.match(row.textContent, /Created an invitation/);
+    assert.equal(row.textContent.includes("createInvite"), false);
+    assert.ok(row.querySelector("time").dateTime);
+    dom.window.close();
+});
