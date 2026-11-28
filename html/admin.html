@@ -255,6 +255,7 @@
         </div>
         <div id="modal-announce" class="modal">
             <form class="relative mx-auto my-[8%] w-4/5 max-h-[85vh] overflow-y-auto rounded-2xl border border-black/10 shadow-2xl dark:border-white/10 lg:w-2/3 content card" id="form-announce" href="">
+                <p id="announce-delivery-status" role="status" aria-live="polite"></p><a id="announce-delivery-link" class="button ~neutral @low ui-hidden" target="_blank" rel="noopener">Review delivery outcomes</a>
                 <span class="heading"><span id="header-announce"></span> <span class="modal-close">&times;</span></span>
                 <div class="flex flex-row flex-wrap gap-4">
                     <div class="card ~neutral @low flex flex-col gap-2 justify-between basis-[24rem] grow-[4]">
@@ -586,6 +587,7 @@
                     <button type="button" id="button-tab-activity" class="of-nav-item">
                         <i class="ri-history-line"></i><span>{{ .strings.activity }}</span>
                     </button>
+                    <button type="button" id="button-tab-deliveries" class="of-nav-item"><i class="ri-send-plane-line" aria-hidden="true"></i><span>Deliveries</span></button>
                     <button type="button" id="button-tab-connections" class="of-nav-item"><i class="ri-plug-line" aria-hidden="true"></i><span>Connections</span></button>
                     <button type="button" id="button-tab-settings" class="of-nav-item">
                         <i class="ri-settings-3-line"></i><span>{{ .strings.settings }}</span>
@@ -634,6 +636,7 @@
                     </div>
                 </div>
             </section>
+            <section id="tab-deliveries" class="flex flex-col gap-4 ui-hidden"><div class="of-workspace-heading"><h1 class="heading">Delivery center</h1><a class="button ~neutral @low" href="{{ .pages.Base }}{{ .pages.Admin }}/deliveries">Show all records</a><button type="button" class="button ~neutral @low" data-deliveries-refresh>Refresh</button></div><p class="of-help">Immediate announcements, scheduled messages and account-operation results. Provider acceptance does not confirm inbox delivery. Unconfirmed outcomes are retained for review.</p><div class="of-toolbar"><label>Show <select class="input" data-deliveries-filter><option value="all">All records</option><option value="pending">Queued and sending</option><option value="review">Needs attention</option><option value="operations">Account operations</option></select></label><label>Find a subject or action <input class="input" type="search" data-deliveries-search autocomplete="off"></label></div><p data-deliveries-status role="status" aria-live="polite"></p><div class="aside" data-deliveries-confirm hidden></div><div class="card overflow-x-auto"><table class="table"><thead><tr><th scope="col">Message or operation</th><th scope="col">Created</th><th scope="col">Status</th><th scope="col">Audience</th><th scope="col">Outcomes</th><th scope="col">Actions</th></tr></thead><tbody></tbody></table></div><button type="button" class="button ~neutral @low" data-deliveries-more hidden>Load older records</button></section>
             <section id="tab-connections" class="flex flex-col gap-4 ui-hidden"><div class="of-workspace-heading"><h1 class="heading">Connections</h1><div class="of-toolbar"><button type="button" class="button ~neutral @low" data-connections-refresh>Refresh status</button><button type="button" class="button ~neutral @low" data-email-check>Check email connection</button></div></div><p class="of-help">Omnifin remains available during a Jellyfin outage. Email connectivity and inbox delivery are separate checks.</p><div class="card overflow-x-auto"><table class="table"><thead><tr><th scope="col">Service</th><th scope="col">Status</th><th scope="col">Details</th><th scope="col">Last checked</th></tr></thead><tbody></tbody></table><p data-connections-status role="status" aria-live="polite"></p></div><div class="card"><h2 class="heading">During a Jellyfin outage</h2><p>Use the configured local administrator account to create invitations, manage saved contacts and send email through a reachable provider.</p><p class="of-help">Jellyfin account creation, Jellyfin password changes, account enable or disable, and fresh playback statistics need Jellyfin online.</p></div></section>
             <section id="tab-messages" class="flex flex-col gap-4 ui-hidden">
                 <div class="of-workspace-heading"><h1 class="heading">Messages</h1><div class="of-toolbar"><button type="button" class="button ~neutral @low" id="message-schedule-history">Scheduled messages and history</button><button type="button" class="button ~neutral @low" id="message-new">New draft</button></div></div>
@@ -847,7 +850,7 @@
                             </div>
                         </div>
                         <button type="button" class="button ~neutral @low" id="accounts-saved-audiences">Saved audiences</button>
-                        <button type="button" class="button ~neutral @low center" id="accounts-scheduled-announcements" disabled>Scheduled announcements</button>
+                        <button type="button" class="button ~neutral @low center" id="accounts-scheduled-announcements" disabled>Delivery history</button>
                         <button type="button" class="button ~neutral @low center " id="accounts-add-user">{{ .quantityStrings.addUser.Singular }}</button>
                         <button type="button" class="button ~neutral @low center action-unavailable" id="accounts-copy-ids" title="{{ .strings.copyUserIdsHint }}">{{ .strings.copyUserIds }}</button>
                         <button type="button" class="button ~neutral @low center action-unavailable" id="accounts-open-jellyfin" title="{{ .strings.openInJellyfinHint }}">{{ .strings.openInJellyfin }}</button>

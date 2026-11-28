@@ -183,6 +183,7 @@ func (app *appContext) loadRoutes(router *gin.Engine) {
 			router.GET(p+PAGES.Admin+"/accounts", app.AdminPage)
 		}
 		router.GET(p+PAGES.Admin+"/invitations", app.AdminPage)
+		router.GET(p+PAGES.Admin+"/deliveries", app.AdminPage)
 		router.GET(p+PAGES.Admin+"/connections", app.AdminPage)
 		router.GET(p+PAGES.Admin+"/messages", app.AdminPage)
 		router.GET(p+PAGES.Admin+"/settings", app.AdminPage)
@@ -246,6 +247,9 @@ func (app *appContext) loadRoutes(router *gin.Engine) {
 		api.POST(p+"/users", app.SearchUsers)
 		api.POST(p+"/users/count", app.GetFilteredUserCount)
 		api.POST(p+"/users/filter", app.FilterUsers)
+		api.GET(p+"/messages/deliveries", app.ListDeliveries)
+		api.POST(p+"/messages/deliveries/:id/cancel", app.CancelDelivery)
+		api.POST(p+"/messages/deliveries/:id/retry", app.RetryDelivery)
 		api.GET(p+"/accounts/views", app.ListAccountViews)
 		api.POST(p+"/accounts/views", app.SaveAccountView)
 		api.DELETE(p+"/accounts/views/:id", app.DeleteAccountView)

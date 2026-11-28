@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -14,22 +15,27 @@ import (
 // ScheduledAnnouncement is a queued announcement waiting to be sent at SendAt.
 // Stored in BadgerDB via badgerhold.
 type ScheduledAnnouncement struct {
-	ID             string    `badgerhold:"key"`
-	Users          []string  // Jellyfin user IDs to deliver to
-	Subject        string    // Email subject
-	Message        string    // Markdown body
-	SendAt         time.Time // When to send
-	Sent           bool      // True once dispatched
-	SentAt         time.Time // When dispatched (zero if not yet)
-	CreatedAt      time.Time
-	Attempts       int
-	NextAttempt    time.Time
-	Failed         bool
-	LastError      string
-	DeliveryStates map[string]string
+	RecipientNames  map[string]string
+	Kind            string
+	Canceled        bool
+	RecipientErrors map[string]string
+	ID              string    `badgerhold:"key"`
+	Users           []string  // Jellyfin user IDs to deliver to
+	Subject         string    // Email subject
+	Message         string    // Markdown body
+	SendAt          time.Time // When to send
+	Sent            bool      // True once dispatched
+	SentAt          time.Time // When dispatched (zero if not yet)
+	CreatedAt       time.Time
+	Attempts        int
+	NextAttempt     time.Time
+	Failed          bool
+	LastError       string
+	DeliveryStates  map[string]string
 }
 
 type scheduledAnnouncementDTO struct {
+	RequestID      string            `json:"request_id,omitempty"`
 	ID             string            `json:"id,omitempty"`
 	Users          []string          `json:"users"`
 	Subject        string            `json:"subject"`
@@ -63,6 +69,9 @@ func (app *appContext) ListScheduledAnnouncements(gc *gin.Context) {
 	}
 	out := make([]scheduledAnnouncementDTO, 0, len(stored))
 	for _, s := range stored {
+		if s.Kind != "" && s.Kind != "scheduled" {
+			continue
+		}
 		out = append(out, scheduledAnnouncementDTO{
 			ID:             s.ID,
 			Users:          s.Users,
@@ -95,6 +104,38 @@ func (app *appContext) CreateScheduledAnnouncement(gc *gin.Context) {
 		respondAPIError(400, "errorBadRequest", "BAD_REQUEST", err.Error(), gc)
 		return
 	}
+	id := req.RequestID
+	if id == "" {
+		id = shortuuid.New()
+	}
+	if !deliveryRequestPattern.MatchString(id) {
+		respondAPIError(400, "Invalid delivery request identifier", "DELIVERY_REQUEST", "Use a new delivery request identifier.", gc)
+		return
+	}
+	lock := app.scheduledAnnouncementLock(id)
+	lock.Lock()
+	defer lock.Unlock()
+	var prior ScheduledAnnouncement
+	if err := app.storage.db.Get(id, &prior); err == nil {
+		if (prior.Kind != "" && prior.Kind != "scheduled") || prior.Subject != req.Subject || prior.Message != req.Message || !slices.Equal(prior.Users, req.Users) || !prior.SendAt.Equal(req.SendAt) {
+			respondAPIError(409, "This request belongs to another delivery", "DELIVERY_CONFLICT", "Review the delivery center.", gc)
+			return
+		}
+		req.ID = prior.ID
+		req.CreatedAt = prior.CreatedAt
+		req.Sent = prior.Sent
+		req.SentAt = prior.SentAt
+		req.Failed = prior.Failed
+		req.LastError = prior.LastError
+		req.Attempts = prior.Attempts
+		req.DeliveryStates = prior.DeliveryStates
+		req.NextAttempt = prior.NextAttempt
+		gc.JSON(200, req)
+		return
+	} else if err != badgerhold.ErrNotFound {
+		respondBool(500, false, gc)
+		return
+	}
 	if req.SendAt.IsZero() || req.SendAt.Before(time.Now()) {
 		respondAPIError(400, "errorScheduleInPast", "SCHEDULE_PAST", "send_at must be in the future", gc)
 		return
@@ -104,12 +145,21 @@ func (app *appContext) CreateScheduledAnnouncement(gc *gin.Context) {
 		return
 	}
 	rec := ScheduledAnnouncement{
-		ID:        shortuuid.New(),
+		ID:        id,
+		Kind:      "scheduled",
 		Users:     req.Users,
 		Subject:   req.Subject,
 		Message:   req.Message,
 		SendAt:    req.SendAt,
 		CreatedAt: time.Now(),
+	}
+	rec.RecipientNames = map[string]string{}
+	if directory, _, err := app.savedUserDirectory(); err == nil {
+		for _, user := range directory {
+			if slices.Contains(req.Users, user.ID) {
+				rec.RecipientNames[user.ID] = user.Name
+			}
+		}
 	}
 	if err := app.storage.db.Insert(rec.ID, rec); err != nil {
 		respondAPIError(500, "errorStorage", "STORAGE_INSERT", err.Error(), gc)
@@ -224,7 +274,7 @@ func dispatchScheduledAnnouncement(app *appContext, id string) {
 	if err := app.sendScheduledAnnouncement(subject, message, &s); err != nil {
 		app.err.Printf("scheduled announce: send failed for %s: %v", s.ID, err)
 		s.LastError = err.Error()
-		s.Failed = s.Attempts >= scheduledDeliveryMaxAttempts || errors.Is(err, errScheduledDeliveryUncertain)
+		s.Failed = (s.Kind != "" && s.Kind != "scheduled") || s.Attempts >= scheduledDeliveryMaxAttempts || errors.Is(err, errScheduledDeliveryUncertain)
 		s.NextAttempt = time.Time{}
 		if !s.Failed {
 			s.NextAttempt = time.Now().Add(time.Duration(1<<uint(s.Attempts-1)) * time.Minute)
@@ -253,6 +303,9 @@ func newScheduledAnnounceDaemon(app *appContext) *GenericDaemon {
 
 // sendScheduledAnnouncement constructs recipient-specific messages when needed.
 func (app *appContext) sendScheduledAnnouncement(subject, message string, job *ScheduledAnnouncement) error {
+	if job.RecipientErrors == nil {
+		job.RecipientErrors = map[string]string{}
+	}
 	construct := func(values map[string]any) (*Message, error) {
 		return app.email.construct(AnnouncementCustomContent(subject), CustomContent{Enabled: true, Content: message}, values)
 	}
@@ -263,7 +316,9 @@ func (app *appContext) sendScheduledAnnouncement(subject, message string, job *S
 		}
 		var failures []error
 		for _, id := range job.Users {
+			delete(job.RecipientErrors, id)
 			if err := app.sendScheduledMessage(msg, id, job); err != nil {
+				job.RecipientErrors[id] = err.Error()
 				failures = append(failures, err)
 				if errors.Is(err, errScheduledDeliveryUncertain) {
 					break
@@ -280,15 +335,19 @@ func (app *appContext) sendScheduledAnnouncement(subject, message string, job *S
 	for _, id := range job.Users {
 		values, found := recipients[id]
 		if !found {
+			job.RecipientErrors[id] = "RECIPIENT_LOOKUP: No saved or current account was found."
 			failures = append(failures, fmt.Errorf("lookup recipient %s: no saved or current user", id))
 			continue
 		}
+		delete(job.RecipientErrors, id)
 		msg, err := construct(values)
 		if err != nil {
+			job.RecipientErrors[id] = "Could not render the message: " + err.Error()
 			failures = append(failures, fmt.Errorf("render recipient %s: %w", id, err))
 			continue
 		}
 		if err := app.sendScheduledMessage(msg, id, job); err != nil {
+			job.RecipientErrors[id] = err.Error()
 			failures = append(failures, err)
 			if errors.Is(err, errScheduledDeliveryUncertain) {
 				break
