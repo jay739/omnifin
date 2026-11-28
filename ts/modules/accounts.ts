@@ -1,3 +1,4 @@
+import {AccountOverview} from "./account-overview.js";
 import {configureBulkReview, reviewOperation} from "./bulk-review.js";
 import {documentRequest} from "./messages-workspace.js";
 import {
@@ -3385,6 +3386,7 @@ interface ShowDetailsEvent extends Event {
 }
 
 class UserInfo extends PaginatedList {
+    private overview: AccountOverview;
     private _hidden: boolean = true;
     private _table: HTMLElement;
     private _card: HTMLElement;
@@ -3401,6 +3403,8 @@ class UserInfo extends PaginatedList {
         card.classList.add("ui-hidden");
         card.innerHTML = `
         <div class="flex flex-col gap-2">
+            <section class="of-account-overview flex flex-col gap-3"></section>
+            <details><summary>Account controls and Jellyfin activity</summary>
             <div class="overflow-x-scroll">
                 <table class="table text-base leading-5">
                     <thead class="user-info-table-header"></thead>
@@ -3438,6 +3442,7 @@ class UserInfo extends PaginatedList {
                     <button class="button ~neutral @low accounts-load-all jf-activity-load-all">${window.lang.strings("loadAll")}</button>
                 </div>
             </div>
+            </details>
         </div>
         `;
         super({
@@ -3515,6 +3520,7 @@ class UserInfo extends PaginatedList {
         };
 
         this.initSearch(searchConfig);
+        this.overview = new AccountOverview(card.querySelector(".of-account-overview"));
     }
 
     add = (entry: ActivityLogEntryDTO) => {
@@ -3550,7 +3556,9 @@ class UserInfo extends PaginatedList {
             this._back.classList.add("ui-hidden");
             this._back.onclick = null;
         }
-        this.reload(onLoad);
+        void this.overview.load(user.id);
+        onLoad?.();
+        this.reload();
         /*_get("/users/" + jfId + "/activities/jellyfin", null, (req: XMLHttpRequest) => {
             if (req.readyState != 4) return;
             if (req.status != 200) {

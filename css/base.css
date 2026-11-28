@@ -588,3 +588,5 @@ html.dark body, html:not(.dark) body { background: var(--background); }
 .of-message-layout aside .button { white-space: normal; height: auto; min-height: 2.25rem; overflow-wrap: anywhere; justify-content: flex-start; text-align: start; }
 .of-message-preview { width: 100%; min-height: 30rem; background: #ffffff; border: 1px solid var(--border-color); }
 @media (max-width: 767px) { .of-message-layout { grid-template-columns: 1fr; } }
+
+.of-account-facts { display: grid; grid-template-columns: repeat(auto-fit,minmax(13rem,1fr)); gap: 1rem; padding-block: 0.75rem; border-block: 1px solid var(--border-color); }

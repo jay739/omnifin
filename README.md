@@ -98,6 +98,10 @@ The Messages workspace includes reusable audiences based on last login, last act
 
 Preview shows the cutoff, directory source and observation time, browser timezone, last login, last activity and expiry for every match. An existing saved directory remains available during a Jellyfin outage. Matching dates are last-known values and may reflect Jellyfin's cache. Changing criteria invalidates the previous selection until preview is refreshed. Audience definitions do not suspend or modify accounts.
 
+### Account details
+
+Open an account to view recorded login and activity dates, expiry, notification routes, invitation origin, recent changes, and message outcomes. This summary reads the saved directory and local history, so it remains available during a Jellyfin outage. Live Jellyfin controls and activity remain in a separate expandable section.
+
 ### Scheduled announcements
 
 The announce modal has a **"Send at"** datetime picker. Leave blank to send now (original behaviour); fill with a future time to queue the announcement. A background daemon polls every 60s, dispatches due items via the same multi-channel pipeline (email/Telegram/Discord/Matrix), and marks them sent. Queue persists across restarts.
