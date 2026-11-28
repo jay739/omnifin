@@ -803,7 +803,7 @@ class DOMInvite implements Invite {
 
 export class DOMInviteList implements InviteList {
     readonly tabName = "invites";
-    readonly pagePath = "";
+    readonly pagePath = "invitations";
     private _list: HTMLDivElement;
     private _empty: boolean;
     // since invite reload sends profiles, this event it broadcast so the createInvite object can load them.

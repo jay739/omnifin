@@ -611,6 +611,7 @@
                     <button type="button" class="of-menu-toggle ~neutral @low" id="of-menu-toggle" aria-expanded="false" aria-controls="of-sidebar-navigation"><i class="ri-menu-line" aria-hidden="true"></i><span>Menu</span></button>
                 </div>
                 <nav class="of-sidebar-nav" id="of-sidebar-navigation" aria-label="Main navigation">
+                    <button type="button" id="button-tab-overview" class="of-nav-item"><i class="ri-dashboard-line" aria-hidden="true"></i><span>Overview</span></button>
                     <button type="button" id="button-tab-invites" class="of-nav-item">
                         <i class="ri-mail-send-line"></i><span>{{ .strings.invites }}</span>
                     </button>
@@ -640,7 +641,8 @@
                 </div>
             </aside>
             <main class="of-main">
-            <div id="tab-invites" class="flex flex-col gap-4">
+            <section id="tab-overview" class="flex flex-col gap-4 ui-hidden">
+                <div class="of-workspace-heading"><h1 class="heading">Overview</h1><div class="of-toolbar"><a class="button ~neutral @low" href="{{ .pages.Base }}{{ .pages.Admin }}/accounts">Manage accounts</a><a class="button ~urge @low" href="{{ .pages.Base }}{{ .pages.Admin }}/invitations">Manage invites</a></div></div>
                 <div class="card @low dark:~d_neutral flex flex-col gap-2" id="of-activity-widget">
                     <div class="flex flex-row justify-between items-center">
                         <span class="heading flex flex-row items-center gap-2"><i class="ri-pulse-line text-base"></i>Recent activity</span>
@@ -665,6 +667,9 @@
                         </div>
                     </div>
                 </div>
+            </section>
+            <div id="tab-invites" class="flex flex-col gap-4">
+                <div class="of-workspace-heading"><h1 class="heading">Invites</h1><p class="of-help">Manage signup links and create invitations.</p></div>
                 <div class="card @low dark:~d_neutral flex flex-col gap-2 overflow-visible invites">
                     <span class="heading">{{ .strings.invites }}</span>
                     <div id="invites" class="flex flex-col gap-2"></div>

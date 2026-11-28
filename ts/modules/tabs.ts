@@ -27,7 +27,7 @@ export class TabManager implements TabManager {
         this.tabs = new Map<string, Tab>();
         this.pages = new PageManager({
             hideOthersOnPageShow: true,
-            defaultName: "invites",
+            defaultName: "overview",
             defaultTitle: document.title,
         });
     }
@@ -59,7 +59,8 @@ export class TabManager implements TabManager {
         }
 
         const titleKey = tabTitleLangKey[tabID];
-        const sectionTitle = titleKey ? window.lang.strings(titleKey) : tabID;
+        const workspaceTitles: Record<string,string> = {overview:"Overview",messages:"Messages",connections:"Connections",deliveries:"Deliveries"};
+        const sectionTitle = workspaceTitles[tabID] || (titleKey ? window.lang.strings(titleKey) : tabID);
         const baseTitle = document.title;
         const pageTitle = `${sectionTitle} - ${baseTitle}`;
 
