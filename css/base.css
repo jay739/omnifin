@@ -582,3 +582,9 @@ html.dark body, html:not(.dark) body { background: var(--background); }
 .of-field > label { font-size: 0.875rem; font-weight: 500; }
 .of-help { font-size: 0.8125rem; color: var(--muted-foreground); }
 @media (max-width: 640px) { .card { padding: 1rem; } .of-activity-row { grid-template-columns: 1fr; gap: 0.125rem; } }
+
+.of-message-layout { display: grid; grid-template-columns: minmax(13rem,18rem) minmax(0,1fr); gap: 1rem; }
+.of-message-layout > * { min-width: 0; }
+.of-message-layout aside .button { white-space: normal; height: auto; min-height: 2.25rem; overflow-wrap: anywhere; justify-content: flex-start; text-align: start; }
+.of-message-preview { width: 100%; min-height: 30rem; background: #ffffff; border: 1px solid var(--border-color); }
+@media (max-width: 767px) { .of-message-layout { grid-template-columns: 1fr; } }

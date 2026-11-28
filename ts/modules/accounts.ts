@@ -2155,11 +2155,11 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
             }
         });
     };
-    announce = (event?: Event, template?: announcementTemplate) => {
+    announce = (event?: Event, template?: announcementTemplate, recipientIDs?: string[]) => {
         const modalHeader = document.getElementById("header-announce");
-        modalHeader.textContent = window.lang.quantity("announceTo", this._collectUsers().length);
+        modalHeader.textContent = window.lang.quantity("announceTo", (recipientIDs || this._collectUsers()).length);
         const form = document.getElementById("form-announce") as HTMLFormElement;
-        let list = this._collectUsers();
+        let list = recipientIDs || this._collectUsers();
         const button = form.querySelector(".submit") as HTMLSpanElement;
         removeLoader(button);
         button.textContent = window.lang.get("strings", "send");
@@ -2200,13 +2200,13 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
                 }, (req: XMLHttpRequest) => {
                     if (req.readyState != 4) return;
                     toggleLoader(button);
-                    window.modals.announce.close();
                     if (req.status != 200 && req.status != 204) {
                         window.notifications.customError(
                             "announceScheduleError",
                             formatApiFailure(req, "Failed to schedule announcement."),
                         );
                     } else {
+                        window.modals.announce.close();
                         window.notifications.customSuccess(
                             "announceScheduleSuccess",
                             `Announcement queued for ${when.toLocaleString()}.`,
@@ -2224,13 +2224,13 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
             _post("/users/announce", send, (req: XMLHttpRequest) => {
                 if (req.readyState == 4) {
                     toggleLoader(button);
-                    window.modals.announce.close();
                     if (req.status != 200 && req.status != 204) {
                         window.notifications.customError(
                             "announcementError",
                             formatApiFailure(req, window.lang.notif("errorFailureCheckLogs")),
                         );
                     } else {
+                        window.modals.announce.close();
                         window.notifications.customSuccess(
                             "announcementSuccess",
                             window.lang.notif("sentAnnouncement"),

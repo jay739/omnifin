@@ -582,6 +582,7 @@
                     <button type="button" id="button-tab-accounts" class="of-nav-item">
                         <i class="ri-group-line"></i><span>{{ .strings.accounts }}</span>
                     </button>
+                    <button type="button" id="button-tab-messages" class="of-nav-item"><i class="ri-mail-line" aria-hidden="true"></i><span>Messages</span></button>
                     <button type="button" id="button-tab-activity" class="of-nav-item">
                         <i class="ri-history-line"></i><span>{{ .strings.activity }}</span>
                     </button>
@@ -631,6 +632,21 @@
                         </div>
                     </div>
                 </div>
+            </section>
+            <section id="tab-messages" class="flex flex-col gap-4 ui-hidden">
+                <div class="of-workspace-heading"><h1 class="heading">Messages</h1><div class="of-toolbar"><button type="button" class="button ~neutral @low" id="message-schedule-history">Scheduled messages and history</button><button type="button" class="button ~neutral @low" id="message-new">New draft</button></div></div>
+                <p class="of-help">Drafts and templates are saved on this Omnifin server. Select recipients, preview their message, and review delivery before sending.</p>
+                <div class="of-message-layout">
+                    <aside class="card flex flex-col gap-3"><label for="message-library-search">Find a draft or template</label><input class="input" id="message-library-search" type="search" autocomplete="off"><div id="message-library" class="flex flex-col gap-2"></div><div id="message-existing-templates" class="flex flex-col gap-2"></div></aside>
+                    <div class="card flex flex-col gap-3">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3"><div class="of-field"><label for="message-name">Name</label><input class="input" id="message-name" maxlength="160" autocomplete="off"></div><div class="of-field"><label for="message-category">Category</label><input class="input" id="message-category" maxlength="80" autocomplete="off" placeholder="e.g. Inactivity reminders"></div><div class="of-field"><label for="message-kind">Save as</label><select id="message-kind" class="input"><option value="draft">Draft</option><option value="template">Template</option></select></div></div>
+                        <div class="of-field"><label for="message-subject">Subject</label><input class="input" id="message-subject" autocomplete="off"></div><div class="of-field"><label for="message-body">Message</label><textarea class="textarea input" id="message-body" rows="10"></textarea><p class="of-help">Markdown is supported. Use {username} and {last_login} for recipient details.</p></div>
+                        <div class="of-toolbar"><button type="button" class="button ~urge @low" id="message-save">Save document</button><button type="button" class="button ~neutral @low" id="message-copy">Make a copy</button><button type="button" class="button ~critical @low" id="message-delete" disabled>Delete document</button><label for="message-version">History</label><select class="input" id="message-version"></select><button type="button" class="button ~neutral @low" id="message-restore-version" disabled>Load version</button></div>
+                        <p id="message-status" role="status" aria-live="polite"></p><div class="aside" id="message-discard" hidden></div>
+                        <div class="of-field"><label for="message-recipients">Recipients</label><select class="input" id="message-recipients" multiple size="6"></select><p class="of-help">Choose one or more accounts. Nothing is sent until you confirm delivery.</p></div><button type="button" class="button ~urge @low" id="message-send">Review and send</button>
+                    </div>
+                </div>
+                <section class="card flex flex-col gap-3"><div class="of-toolbar"><label for="message-preview-recipient">Preview for</label><select class="input" id="message-preview-recipient"><option value="">Example recipient</option></select><button type="button" class="button ~neutral @low" id="message-preview-button">Refresh preview</button></div><p id="message-preview-subject" class="font-bold"></p><iframe id="message-preview" title="Message preview" sandbox="" class="of-message-preview"></iframe></section>
             </section>
             <div id="tab-invites" class="flex flex-col gap-4">
                 <div class="of-workspace-heading"><h1 class="heading">Invites</h1><p class="of-help">Manage signup links and create invitations.</p></div>

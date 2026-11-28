@@ -109,6 +109,8 @@ export class TabManager implements TabManager {
             [t] = this.tabs.values();
         }
 
+        const before = new CustomEvent("workspace-before-change",{cancelable:true,detail:{from:this.current,to:t.page.name}});
+        if (!document.dispatchEvent(before)) return;
         const prev = this.tabs.get(this.current);
 
         this._current = t.page.name;

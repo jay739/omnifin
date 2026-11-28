@@ -1,6 +1,8 @@
 import { _get, formatApiFailure } from "../modules/common.js";
 import { Template } from "@hrfee/simpletemplate";
 
+declare var window: GlobalWindow;
+
 interface Meta {
     name: string;
 }
