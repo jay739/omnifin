@@ -26,15 +26,14 @@
                 <span class="text-sm opacity-60">Jellyfin account management</span>
             </div>
             <span class="heading">{{ .strings.login }}</span>
-            <input type="text" class="field input ~neutral @high" placeholder="{{ .strings.username }}" id="login-user">
-            <input type="password" class="field input ~neutral @high" placeholder="{{ .strings.password }}" id="login-password">
-            <label>
-                <input type="submit" class="ui-hidden">
-                <span class="button ~urge @low full-width center supra submit">{{ .strings.login }}</span>
-            </label>
+            <label for="login-user">{{ .strings.username }}</label>
+            <input type="text" class="field input ~neutral @high" placeholder="{{ .strings.username }}" id="login-user" name="username" autocomplete="username" spellcheck="false">
+            <label for="login-password">{{ .strings.password }}</label>
+            <input type="password" class="field input ~neutral @high" placeholder="{{ .strings.password }}" id="login-password" name="password" autocomplete="current-password">
+            <button type="submit" class="button ~urge @low full-width center supra submit">{{ .strings.login }}</button>
             {{ if index . "pwrEnabled" }}
                 {{ if .pwrEnabled }}
-                    <span class="button ~info @low full-width center supra" id="modal-login-pwr">{{ .strings.resetPassword }}</span>
+                    <button type="button" class="button ~info @low full-width center supra" id="modal-login-pwr">{{ .strings.resetPassword }}</button>
                 {{ end }}
             {{ end }}
         </form>

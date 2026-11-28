@@ -1291,7 +1291,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
             this._pendingUserSetupID = "";
             this._addUserName.readOnly = false;
             this._addUserProfile.disabled = false;
-            const button = this._addUserForm.querySelector("span.submit");
+            const button = this._addUserForm.querySelector(".submit");
             if (this._addUserSubmitText) button.textContent = this._addUserSubmitText;
             this._populateAddUserProfiles();
             window.modals.addUser.toggle();
@@ -1731,7 +1731,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
             const nameInput = this._announceNameLabel.querySelector("input") as HTMLInputElement;
             if (nameInput) nameInput.value = "";
             const form = document.getElementById("form-announce") as HTMLFormElement;
-            const submit = form.querySelector("span.submit") as HTMLSpanElement;
+            const submit = form.querySelector(".submit") as HTMLSpanElement;
             removeLoader(submit);
             form.onsubmit = null;
         };
@@ -2048,7 +2048,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
     private _addUser(event: Event): void {
         event.preventDefault();
         if (this._addUserPending) return;
-        const button = this._addUserForm.querySelector("span.submit") as HTMLSpanElement;
+        const button = this._addUserForm.querySelector(".submit") as HTMLSpanElement;
         const send = {
             username: this._addUserName.value,
             email: this._addUserEmail.value,
@@ -2119,7 +2119,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
     saveAnnouncement = (event: Event) => {
         event.preventDefault();
         const form = document.getElementById("form-announce") as HTMLFormElement;
-        const button = form.querySelector("span.submit") as HTMLSpanElement;
+        const button = form.querySelector(".submit") as HTMLSpanElement;
         if (this._announceNameLabel.classList.contains("ui-hidden")) {
             this._announceNameLabel.classList.remove("ui-hidden");
             form.onsubmit = this.saveAnnouncement;
@@ -2160,7 +2160,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
         modalHeader.textContent = window.lang.quantity("announceTo", this._collectUsers().length);
         const form = document.getElementById("form-announce") as HTMLFormElement;
         let list = this._collectUsers();
-        const button = form.querySelector("span.submit") as HTMLSpanElement;
+        const button = form.querySelector(".submit") as HTMLSpanElement;
         removeLoader(button);
         button.textContent = window.lang.get("strings", "send");
         const details = document.getElementById("announce-details");
@@ -2435,7 +2435,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
         // We can share the delete modal for this
         const modalHeader = document.getElementById("header-delete-user");
         const form = document.getElementById("form-delete-user") as HTMLFormElement;
-        const button = form.querySelector("span.submit") as HTMLSpanElement;
+        const button = form.querySelector(".submit") as HTMLSpanElement;
         let list = this._collectUsers();
         if (this._shouldEnable) {
             modalHeader.textContent = window.lang.quantity("reEnableUsers", list.length);
@@ -2493,7 +2493,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
         let list = this._collectUsers();
         modalHeader.textContent = window.lang.quantity("deleteNUsers", list.length);
         const form = document.getElementById("form-delete-user") as HTMLFormElement;
-        const button = form.querySelector("span.submit") as HTMLSpanElement;
+        const button = form.querySelector(".submit") as HTMLSpanElement;
         button.textContent = window.lang.strings("delete");
         button.classList.add("~critical");
         button.classList.remove("~urge");
@@ -2618,7 +2618,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
         })();
 
         const form = document.getElementById("form-modify-user") as HTMLFormElement;
-        const button = form.querySelector("span.submit") as HTMLSpanElement;
+        const button = form.querySelector(".submit") as HTMLSpanElement;
 
         this._modifySettingsProfileSource.selected = 0;
         form.onsubmit = (event: Event) => {
@@ -2752,7 +2752,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
         })();
 
         const form = document.getElementById("form-enable-referrals-user") as HTMLFormElement;
-        const button = form.querySelector("span.submit") as HTMLSpanElement;
+        const button = form.querySelector(".submit") as HTMLSpanElement;
         form.onsubmit = (event: Event) => {
             event.preventDefault();
             toggleLoader(button);
@@ -2861,8 +2861,8 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
                 }
             }
         }
-        const submit = this._extendExpiryForm.querySelector(`input[type="submit"]`) as HTMLInputElement;
-        const submitSpan = submit.nextElementSibling;
+        const submit = this._extendExpiryForm.querySelector(`.submit`) as HTMLButtonElement;
+        const submitSpan = submit;
         if (invalid || cantShow) {
             this._extendExpiryDate.classList.add("ui-hidden");
         }

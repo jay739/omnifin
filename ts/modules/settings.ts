@@ -414,7 +414,7 @@ class DOMList extends DOMSetting implements SList {
         container.classList.add("flex", "flex-row", "justify-between");
         container.innerHTML = `
             <input type="text" class="input ~neutral @low">
-            <button class="button ~neutral @low center inside-input rounded-s-none aria-label="${window.lang.strings("delete")}" title="${window.lang.strings("delete")}">
+            <button class="button ~neutral @low center inside-input rounded-s-none" aria-label="${window.lang.strings("delete")}" title="${window.lang.strings("delete")}">
                 <i class="ri-close-line"></i>
             </button>
         `;
@@ -1473,7 +1473,7 @@ export class settingsList implements AsTab {
         const modal = document.getElementById("form-matrix") as HTMLFormElement;
         modal.onsubmit = (event: Event) => {
             event.preventDefault();
-            const button = modal.querySelector("span.submit") as HTMLSpanElement;
+            const button = modal.querySelector(".submit") as HTMLSpanElement;
             addLoader(button);
             let send = {
                 homeserver: (document.getElementById("matrix-homeserver") as HTMLInputElement).value,

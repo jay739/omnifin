@@ -397,7 +397,7 @@ export class ProfileEditor {
         });
 
         const form = document.getElementById("form-enable-referrals-profile") as HTMLFormElement;
-        const button = form.querySelector("span.submit") as HTMLSpanElement;
+        const button = form.querySelector(".submit") as HTMLSpanElement;
         form.onsubmit = (event: Event) => {
             event.preventDefault();
             toggleLoader(button);
@@ -460,7 +460,7 @@ export class ProfileEditor {
             editorContainer.replaceChildren(editor);
 
             const form = document.getElementById("form-edit-profile") as HTMLFormElement;
-            const submit = form.querySelector("input[type=submit]").nextElementSibling;
+            const submit = form.querySelector(".submit");
             form.onsubmit = (event: SubmitEvent) => {
                 event.preventDefault();
                 let send: any;
@@ -554,7 +554,7 @@ export class ProfileEditor {
 
         this._createForm.onsubmit = (event: SubmitEvent) => {
             event.preventDefault();
-            const button = this._createForm.querySelector("span.submit") as HTMLSpanElement;
+            const button = this._createForm.querySelector(".submit") as HTMLSpanElement;
             toggleLoader(button);
             let send = {
                 homescreen: this._storeHomescreen.checked,
@@ -605,7 +605,7 @@ export class ombiProfiles {
         this._select = this._form.querySelector("select") as HTMLSelectElement;
     }
     send = () => {
-        const button = this._form.querySelector("span.submit") as HTMLSpanElement;
+        const button = this._form.querySelector(".submit") as HTMLSpanElement;
         toggleLoader(button);
         let resp = {} as ombiUser;
         resp.id = this._select.value;
@@ -669,7 +669,7 @@ export class jellyseerrProfiles {
         this._select = this._form.querySelector("select") as HTMLSelectElement;
     }
     send = () => {
-        const button = this._form.querySelector("span.submit") as HTMLSpanElement;
+        const button = this._form.querySelector(".submit") as HTMLSpanElement;
         toggleLoader(button);
         let encodedProfile = encodeURIComponent(encodeURIComponent(this._currentProfile));
         _post("/profiles/jellyseerr/" + encodedProfile + "/" + this._select.value, null, (req: XMLHttpRequest) => {

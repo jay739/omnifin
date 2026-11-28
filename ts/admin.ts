@@ -1,3 +1,4 @@
+import {watchControls} from "./modules/interface-controls.js";
 import {Workspace} from "./modules/workspace.js";
 import {SidebarNavigation} from "./modules/navigation.js";
 import {renderWatchRanking, renderRecentActivity} from "./modules/dashboard-widgets.js";
@@ -377,9 +378,11 @@ login.onLogin = () => {
 };
 
 bindManualDropdowns();
+watchControls();
 
 login.bindLogout(document.getElementById("logout-button"));
 
+let shortcutDialog: Modal | null = null;
 const showShortcutHelp = () => {
     let panel = document.getElementById("of-shortcut-help");
     if (!panel) {
@@ -402,11 +405,9 @@ const showShortcutHelp = () => {
             </div>
         `;
         document.body.appendChild(panel);
-        const close = () => panel?.classList.remove("block", "animate-fade-in");
-        panel.querySelector(".modal-close")?.addEventListener("click", close);
-        panel.addEventListener("click", (e) => { if (e.target === panel) close(); });
+        shortcutDialog = new Modal(panel);
     }
-    panel.classList.add("block", "animate-fade-in");
+    shortcutDialog?.show();
 };
 
 document.addEventListener("keydown", (e: KeyboardEvent) => {
