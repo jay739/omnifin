@@ -1,3 +1,4 @@
+import {renderWatchRanking} from "./modules/dashboard-widgets.js";
 import {ScheduledAnnouncements} from "./modules/scheduled-announcements.js";
 import { ThemeManager } from "./modules/theme.js";
 import { lang, LangFile, loadLangSelector } from "./modules/lang.js";
@@ -338,23 +339,8 @@ const renderWatchWidget = () => {
             tile("Watch time", vars["watch_time_30d"] || "0m", "ri-time-line") +
             tile("Active watchers", vars["active_watchers_30d"] || "0", "ri-user-line") +
             tile("Members", vars["user_count"] || "0", "ri-group-line");
-        // top_users_30d / top_titles_30d come back as markdown bullet lists; render as raw HTML
-        // (Marked-style passthrough ; the server-side stats endpoint already escapes user content).
-        const mdToHTML = (md: string) => {
-            if (!md) return `<span class="opacity-60 italic">No data</span>`;
-            return md
-                .split("\n")
-                .map((line) => line.replace(/^[-*]\s*/, "").trim())
-                .filter(Boolean)
-                .map((line) => {
-                    // Bold the part inside **...**
-                    const html = line.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-                    return `<div class="truncate">• ${html}</div>`;
-                })
-                .join("");
-        };
-        usersEl.innerHTML = mdToHTML(vars["top_users_30d"] || "");
-        titlesEl.innerHTML = mdToHTML(vars["top_titles_30d"] || "");
+        renderWatchRanking(usersEl, vars["top_users_30d"] || "", "No active watchers in this period.");
+        renderWatchRanking(titlesEl, vars["top_titles_30d"] || "", "No playback in this period.");
     });
 };
 
