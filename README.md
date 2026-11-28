@@ -92,6 +92,12 @@ Open **Messages** to manage named drafts and templates saved on this Omnifin ser
 
 Select a preview recipient to render their username and recorded last-login timestamp using the same renderer as delivery. Preview does not send a message. Existing templates and file templates can be loaded as copies. Select recipients and choose **Review and send** to open the existing immediate or scheduled composer. Unsaved edits are retained after failed requests and you are warned before leaving the editor.
 
+### Saved audiences
+
+The Messages workspace includes reusable audiences based on last login, last activity, never logged in, or upcoming expiry. Inactivity can use days or calendar months. Six calendar months is calculated with month-end clamping, rather than substituting 180 days. Accounts without the selected date are excluded from inactivity audiences; **Never logged in** is a separate condition.
+
+Preview shows the cutoff, directory source and observation time, browser timezone, last login, last activity and expiry for every match. An existing saved directory remains available during a Jellyfin outage. Matching dates are last-known values and may reflect Jellyfin's cache. Changing criteria invalidates the previous selection until preview is refreshed. Audience definitions do not suspend or modify accounts.
+
 ### Scheduled announcements
 
 The announce modal has a **"Send at"** datetime picker. Leave blank to send now (original behaviour); fill with a future time to queue the announcement. A background daemon polls every 60s, dispatches due items via the same multi-channel pipeline (email/Telegram/Discord/Matrix), and marks them sent. Queue persists across restarts.

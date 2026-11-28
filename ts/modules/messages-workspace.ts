@@ -120,6 +120,21 @@ export class MessagesWorkspace implements AsTab {
         });
         this.edit(null);
     }
+    selectRecipients(members: { id: string; name: string }[]): void {
+        const select = this.get<HTMLSelectElement>("message-recipients");
+        const ids = new Set(members.map((member) => member.id));
+        const known = new Set(Array.from(select.options).map((option) => option.value));
+        for (const member of members) {
+            if (!known.has(member.id)) {
+                const option = document.createElement("option");
+                option.value = member.id;
+                option.textContent = member.name;
+                select.appendChild(option);
+            }
+        }
+        Array.from(select.options).forEach((option) => (option.selected = ids.has(option.value)));
+        this.message(ids.size + " recipients selected.");
+    }
     private message(text: string, error = false): void {
         const status = this.get("message-status");
         status.textContent = text;

@@ -1,3 +1,4 @@
+import {AudiencePicker} from "./modules/audiences.js";
 import {MessagesWorkspace} from "./modules/messages-workspace.js";
 import {watchControls} from "./modules/interface-controls.js";
 import {Workspace} from "./modules/workspace.js";
@@ -147,6 +148,10 @@ var inviteCreator = new createInvite();
 var accounts = new accountsList();
 
 const messages = new MessagesWorkspace(document.getElementById("tab-messages"),(ids,document) => accounts.announce(undefined,{name:document.name,subject:document.subject,message:document.message},ids));
+
+const audiencePicker = new AudiencePicker(document.getElementById("saved-audience-panel"),members=>messages.selectRecipients(members));
+document.getElementById("accounts-saved-audiences").onclick=()=>{window.tabs.switch("messages");(document.getElementById("saved-audience-panel") as HTMLDetailsElement).open=true;};
+document.addEventListener("tab-change",(event:CustomEvent)=>{if(event.detail==="messages")void audiencePicker.load();});
 
 var activity = new activityList();
 
