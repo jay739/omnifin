@@ -161,6 +161,7 @@ type respUser struct {
 	Name                  string `json:"name" example:"jeff"`                      // Username of user
 	Email                 string `json:"email,omitempty" example:"jeff@jellyf.in"` // Email address of user (if available)
 	NotifyThroughEmail    bool   `json:"notify_email"`
+	LastLogin             int64  `json:"last_login"`
 	LastActive            int64  `json:"last_active" example:"1617737207510"` // Time of last activity on Jellyfin
 	Admin                 bool   `json:"admin" example:"false"`               // Whether or not the user is Administrator
 	Expiry                int64  `json:"expiry" example:"1617737207510"`      // Expiry time of user as Epoch/Unix time.

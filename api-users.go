@@ -1095,6 +1095,9 @@ func (app *appContext) userSummary(jfUser mediabrowser.User, email *EmailAddress
 		Disabled:         jfUser.Policy.IsDisabled,
 		ReferralsEnabled: referralActive || (email != nil && email.ReferralTemplateKey != ""),
 	}
+	if !jfUser.LastLoginDate.IsZero() {
+		user.LastLogin = jfUser.LastLoginDate.Unix()
+	}
 	if !jfUser.LastActivityDate.IsZero() {
 		user.LastActive = jfUser.LastActivityDate.Unix()
 	}
