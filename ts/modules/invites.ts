@@ -1,3 +1,4 @@
+import {InvitationPresets} from "./invitation-presets.js";
 import {
     _get,
     _post,
@@ -1259,6 +1260,7 @@ export class createInvite {
             false,
         );
 
+        new InvitationPresets(document.getElementById("create-inv"));
         const sendToContainer = document.getElementById("create-send-to-container");
         if (window.emailEnabled || window.discordEnabled) {
             this._sendTo = new SendToDialog(sendToContainer);

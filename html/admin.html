@@ -680,6 +680,10 @@
                         <div class="card ~neutral @low flex flex-col gap-2 flex-1">
                             <div id="invites-duration-type-tabs"></div>
                             <div id="inv-duration" class="flex flex-col gap-2">
+                                <label for="invite-duration-preset" class="label">Invitation expires after</label>
+                                <select id="invite-duration-preset" class="input"><option value="30m">30 minutes</option><option value="1h">1 hour</option><option value="1d">1 day</option><option value="7d">7 days</option><option value="30d">30 days</option><option value="custom">Custom duration</option></select>
+                                <details id="invite-custom-duration"><summary>Custom duration</summary>
+
                                 <div class="flex flex-row gap-2">
                                     <div class="grow flex flex-col gap-4">
                                         <label class="label supra" for="create-months">{{ .strings.inviteMonths }}</label>
@@ -716,6 +720,7 @@
                                         </div>
                                     </div>
                                 </div>
+                                </details>
                             </div>
                             <div id="user-expiry" class="ui-hidden flex flex-col gap-2">
                                 <div class="flex flex-row gap-2">
@@ -764,6 +769,7 @@
                                     </div>
                                 </div>
                             </div>
+                            <details><summary>Advanced labels</summary>
                             <div class="flex flex-col gap-4">
                                 <label class="label supra" for="create-label"> {{ .strings.label }}</label>
                                 <input type="text" id="create-label" class="input ~neutral @low">
@@ -775,6 +781,7 @@
                                 </div>
                                 <input type="text" id="create-user-label" class="input ~neutral @low">
                             </div>
+                            </details>
                         </div>
                         <div class="card ~neutral @low flex flex-col justify-between gap-2 flex-1">
                             <div class="flex flex-col gap-2">
