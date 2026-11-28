@@ -608,8 +608,9 @@
                 <div class="of-sidebar-brand">
                     <span class="of-sidebar-logo-icon"><i class="ri-play-circle-fill"></i></span>
                     <span class="of-sidebar-wordmark">Omnifin</span>
+                    <button type="button" class="of-menu-toggle ~neutral @low" id="of-menu-toggle" aria-expanded="false" aria-controls="of-sidebar-navigation"><i class="ri-menu-line" aria-hidden="true"></i><span>Menu</span></button>
                 </div>
-                <nav class="of-sidebar-nav">
+                <nav class="of-sidebar-nav" id="of-sidebar-navigation" aria-label="Main navigation">
                     <button type="button" id="button-tab-invites" class="of-nav-item">
                         <i class="ri-mail-send-line"></i><span>{{ .strings.invites }}</span>
                     </button>
