@@ -122,6 +122,9 @@ jobs:
       - name: Container update browser checks
         run: node scripts/container-updates.test.cjs
 
+      - name: Type-check browser code
+        run: npx tsgo --noEmit --project ts/tsconfig.json
+
       - name: Administration interface checks
         run: node --test scripts/ui-*.test.cjs
 

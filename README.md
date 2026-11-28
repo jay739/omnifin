@@ -86,6 +86,12 @@ The announcement **Send test** action sends to the configured **Admin email addr
 
 The selection then plugs into any existing bulk action, most useful for sending a targeted "we miss you" announcement to everyone inactive 30+ days, or extending expiries on everyone who's active.
 
+### Messages workspace
+
+Open **Messages** to manage named drafts and templates saved on this Omnifin server. Categories and search organize the library. Each save records a new version and retains up to 20 previous versions; loading a previous version changes the editor until you explicitly save it. Concurrent edits are checked so a stale save cannot overwrite a newer version.
+
+Select a preview recipient to render their username and recorded last-login timestamp using the same renderer as delivery. Preview does not send a message. Existing templates and file templates can be loaded as copies. Select recipients and choose **Review and send** to open the existing immediate or scheduled composer. Unsaved edits are retained after failed requests and you are warned before leaving the editor.
+
 ### Scheduled announcements
 
 The announce modal has a **"Send at"** datetime picker. Leave blank to send now (original behaviour); fill with a future time to queue the announcement. A background daemon polls every 60s, dispatches due items via the same multi-channel pipeline (email/Telegram/Discord/Matrix), and marks them sent. Queue persists across restarts.

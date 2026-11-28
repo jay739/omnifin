@@ -1,3 +1,4 @@
+import {MessagesWorkspace} from "./modules/messages-workspace.js";
 import {watchControls} from "./modules/interface-controls.js";
 import {Workspace} from "./modules/workspace.js";
 import {SidebarNavigation} from "./modules/navigation.js";
@@ -145,6 +146,8 @@ var inviteCreator = new createInvite();
 
 var accounts = new accountsList();
 
+const messages = new MessagesWorkspace(document.getElementById("tab-messages"),(ids,document) => accounts.announce(undefined,{name:document.name,subject:document.subject,message:document.message},ids));
+
 var activity = new activityList();
 
 window.invites = new DOMInviteList();
@@ -160,7 +163,7 @@ let navigated = false;
 
 // load tabs
 const tabs: { id: string; url: string; reloader: () => void; unloader?: () => void }[] = [];
-[new Workspace("overview", "", () => {renderActivityWidget();renderWatchWidget();}), window.invites, accounts, activity, settings].forEach((p: AsTab) => {
+[new Workspace("overview", "", () => {renderActivityWidget();renderWatchWidget();}), window.invites, accounts, messages, activity, settings].forEach((p: AsTab) => {
     let t: { id: string; url: string; reloader: (previous?: AsTab) => void; unloader?: () => void } = {
         id: p.tabName,
         url: p.pagePath,

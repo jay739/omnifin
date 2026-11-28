@@ -183,6 +183,7 @@ func (app *appContext) loadRoutes(router *gin.Engine) {
 			router.GET(p+PAGES.Admin+"/accounts", app.AdminPage)
 		}
 		router.GET(p+PAGES.Admin+"/invitations", app.AdminPage)
+		router.GET(p+PAGES.Admin+"/messages", app.AdminPage)
 		router.GET(p+PAGES.Admin+"/settings", app.AdminPage)
 		router.GET(p+PAGES.Admin+"/activity", app.AdminPage)
 		router.GET(p+PAGES.Admin+"/accounts/user/:userID", app.AdminPage)
@@ -244,6 +245,10 @@ func (app *appContext) loadRoutes(router *gin.Engine) {
 		api.POST(p+"/users", app.SearchUsers)
 		api.POST(p+"/users/count", app.GetFilteredUserCount)
 		api.POST(p+"/users/filter", app.FilterUsers)
+		api.GET(p+"/messages/documents", app.ListMessageDocuments)
+		api.POST(p+"/messages/documents", app.SaveMessageDocument)
+		api.DELETE(p+"/messages/documents/:id", app.DeleteMessageDocument)
+		api.POST(p+"/messages/preview", app.PreviewMessage)
 		api.GET(p+"/users/announce/scheduled", app.ListScheduledAnnouncements)
 		api.POST(p+"/users/announce/scheduled", app.CreateScheduledAnnouncement)
 		api.DELETE(p+"/users/announce/scheduled/:id", app.DeleteScheduledAnnouncement)
