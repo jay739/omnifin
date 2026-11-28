@@ -102,6 +102,10 @@ Preview shows the cutoff, directory source and observation time, browser timezon
 
 Open an account to view recorded login and activity dates, expiry, notification routes, invitation origin, recent changes, and message outcomes. This summary reads the saved directory and local history, so it remains available during a Jellyfin outage. Live Jellyfin controls and activity remain in a separate expandable section.
 
+### Connections
+
+The Connections page reports Omnifin, Jellyfin and email separately. Jellyfin failure does not hide local administrator tools. Email starts as configured until explicitly checked. **Check email connection** connects and authenticates to supported SMTP providers without sending a message; it does not prove inbox delivery. Other providers require an explicit test message.
+
 ### Scheduled announcements
 
 The announce modal has a **"Send at"** datetime picker. Leave blank to send now (original behaviour); fill with a future time to queue the announcement. A background daemon polls every 60s, dispatches due items via the same multi-channel pipeline (email/Telegram/Discord/Matrix), and marks them sent. Queue persists across restarts.
