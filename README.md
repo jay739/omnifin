@@ -106,6 +106,10 @@ Open an account to view recorded login and activity dates, expiry, notification 
 
 The Connections page reports Omnifin, Jellyfin and email separately. Jellyfin failure does not hide local administrator tools. Email starts as configured until explicitly checked. **Check email connection** connects and authenticates to supported SMTP providers without sending a message; it does not prove inbox delivery. Other providers require an explicit test message.
 
+### Local administrator settings
+
+Settings includes the single local administrator account. A blank replacement password keeps the configured password. Saving requires an Omnifin restart before the credentials change, and the panel shows the currently active account and pending restart state. Local sign-in cannot be disabled when it is the only configured login method.
+
 ### Scheduled announcements
 
 The announce modal has a **"Send at"** datetime picker. Leave blank to send now (original behaviour); fill with a future time to queue the announcement. A background daemon polls every 60s, dispatches due items via the same multi-channel pipeline (email/Telegram/Discord/Matrix), and marks them sent. Queue persists across restarts.

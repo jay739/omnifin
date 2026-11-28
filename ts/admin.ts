@@ -1,3 +1,4 @@
+import {LocalAdministratorSettings} from "./modules/local-administrator.js";
 import {ConnectionsWorkspace} from "./modules/connections.js";
 import {AudiencePicker} from "./modules/audiences.js";
 import {MessagesWorkspace} from "./modules/messages-workspace.js";
@@ -160,6 +161,8 @@ window.invites = new DOMInviteList();
 
 const connections = new ConnectionsWorkspace(document.getElementById("tab-connections"));
 var settings = new settingsList();
+const localAdministrator = new LocalAdministratorSettings(document.getElementById("local-administrator-settings"));
+document.addEventListener("tab-change",(event:CustomEvent)=>{if(event.detail==="settings"&&window.token)void localAdministrator.load();});
 
 var profiles = new ProfileEditor();
 
@@ -364,6 +367,7 @@ document.addEventListener("session-expired", (event: CustomEvent) => {
 login.onLogin = () => {
     stopBackgroundPolling();
     scheduledAnnouncements.enable();
+    if(window.tabs.current==="settings")void localAdministrator.load();
     unlockSidebar();
     window.updater = new Updater();
     // FIXME: Decide whether to autoload activity or not

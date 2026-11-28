@@ -246,6 +246,8 @@ func (app *appContext) loadRoutes(router *gin.Engine) {
 		api.POST(p+"/users", app.SearchUsers)
 		api.POST(p+"/users/count", app.GetFilteredUserCount)
 		api.POST(p+"/users/filter", app.FilterUsers)
+		api.GET(p+"/system/local-administrator", app.GetLocalAdministrator)
+		api.POST(p+"/system/local-administrator", app.SetLocalAdministrator)
 		api.GET(p+"/system/connections", app.ConnectionStatus)
 		api.POST(p+"/system/connections/email/check", app.CheckEmailConnection)
 		api.GET(p+"/users/:id/overview", app.AccountOverview)
