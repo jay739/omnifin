@@ -1,6 +1,6 @@
 declare interface Modal {
     modal: HTMLElement;
-    closeButton: HTMLSpanElement | null;
+    closeButton: HTMLElement | null;
     show: () => void;
     close: (event?: Event, noDispatch?: boolean) => void;
     toggle: () => void;
