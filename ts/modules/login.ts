@@ -17,6 +17,9 @@ export class Login {
     private _session: BrowserSession;
     private _raised = false;
     private _originalZIndex = "";
+    private _error: HTMLElement;
+    private _notifications: HTMLElement | null;
+    private _originalNotificationZIndex = "";
 
     constructor(modal: Modal, endpoint: string, appearance: string) {
         this._endpoint = endpoint;
@@ -30,12 +33,28 @@ export class Login {
             this._modal.asElement().parentElement.appendChild(this._wall);
         }
         this._form = modal.asElement().querySelector(".form-login") as HTMLFormElement;
+        this._notifications = document.getElementById("notification-box");
+        this._error = this._form.querySelector<HTMLElement>("[data-login-error]") || document.createElement("div");
+        this._error.id = "login-error";
+        this._error.setAttribute("data-login-error", "");
+        this._error.setAttribute("role", "alert");
+        this._error.className = "aside ~critical dark:~d_critical @low ui-hidden";
+        this._form.querySelector("#login-password").insertAdjacentElement("afterend", this._error);
+        this._form.querySelectorAll("input:not([type=submit])").forEach(input => input.setAttribute("aria-describedby", this._error.id));
+        const help = this._form.querySelector<HTMLElement>("[data-login-help]") || document.createElement("p");
+        help.setAttribute("data-login-help", "");
+        help.className = "text-sm opacity-80";
+        help.textContent = endpoint !== "/" ? "Use your Jellyfin account." : window.jellyfinLogin
+            ? "Use your Jellyfin account. Local Omnifin administrator sign-in is also available when configured."
+            : "Use the local Omnifin administrator account configured for this app.";
+        this._form.insertBefore(help, this._form.querySelector("#login-user"));
         this._form.onsubmit = (event: SubmitEvent) => {
             event.preventDefault();
+            this._clearError();
             const button = (event.target as HTMLElement).querySelector(".submit") as HTMLSpanElement;
             const username = (document.getElementById("login-user") as HTMLInputElement).value;
             const password = (document.getElementById("login-password") as HTMLInputElement).value;
-            if (!username || !password) { window.notifications.customError("loginError", window.lang.notif("errorLoginBlank")); return; }
+            if (!username || !password) { this._showError(window.lang.notif("errorLoginBlank") || "Enter your username and password."); return; }
             toggleLoader(button);
             this.login(username, password, () => toggleLoader(button));
         };
@@ -64,16 +83,44 @@ export class Login {
 
     private _showLogin(): void {
         const element = this._modal.asElement();
-        if (!this._raised) this._originalZIndex = element.style.zIndex;
+        if (!this._raised) {
+            this._originalZIndex = element.style.zIndex;
+            this._originalNotificationZIndex = this._notifications?.style.zIndex || "";
+        }
         this._raised = true;
-        const highest = Math.max(100, ...Array.from(document.querySelectorAll<HTMLElement>(".modal")).map(modal => parseInt(window.getComputedStyle(modal).zIndex, 10) || 0));
+        const highest = Math.max(100, ...Array.from(document.querySelectorAll<HTMLElement>(".modal")).filter(modal => modal !== element).map(modal => parseInt(window.getComputedStyle(modal).zIndex, 10) || 0));
         element.style.zIndex = String(highest + 1);
+        if (this._notifications) {
+            const current = parseInt(window.getComputedStyle(this._notifications).zIndex, 10) || 0;
+            this._notifications.style.zIndex = String(Math.max(current, highest + 2));
+        }
         this._modal.show();
     }
     private _hideLogin(): void {
         this._modal.close();
-        if (this._raised) this._modal.asElement().style.zIndex = this._originalZIndex;
+        if (this._raised) {
+            this._modal.asElement().style.zIndex = this._originalZIndex;
+            if (this._notifications) this._notifications.style.zIndex = this._originalNotificationZIndex;
+        }
         this._raised = false;
+    }
+
+    private _clearError(): void {
+        this._error.textContent = "";
+        this._error.classList.add("ui-hidden");
+        this._form.querySelectorAll("[aria-invalid]").forEach(input => input.removeAttribute("aria-invalid"));
+    }
+    private _showError(message: string, invalidCredentials = false): void {
+        this._error.textContent = message;
+        this._error.classList.remove("ui-hidden");
+        if (invalidCredentials) this._form.querySelectorAll("input:not([type=submit])").forEach(input => input.setAttribute("aria-invalid", "true"));
+        window.notifications.customError("loginError", message);
+    }
+    private _loginFailure(req: XMLHttpRequest): string {
+        if (req.status === 401) return "Sign-in was rejected. Check your account name and password.";
+        if (req.status === 403) return "This account cannot sign in here. Use an account with access to this page.";
+        if (req.status === 503 && window.jellyfinLogin) return "Jellyfin is unavailable. Use your configured local Omnifin administrator account, or retry when Jellyfin is online.";
+        return formatApiFailure(req, "Sign-in could not be completed. Check the server connection and retry.");
     }
 
     private _refreshKey = () => "omnifin_refresh_" + this._endpoint;
@@ -119,6 +166,7 @@ export class Login {
     set onLogin(callback: (username: string, password: string) => void) { this._onLogin = callback; }
     login = (username: string, password: string, run?: (state?: number) => void): void => {
         const refresh = username === "" && password === "";
+        this._clearError();
         void this._requestTokens(refresh, username, password).then(({req, result}) => {
             if (result.kind === "ok") {
                 this._install(result);
@@ -131,12 +179,17 @@ export class Login {
             } else if (refresh) {
                 if (result.kind === "expired") this._session.expire();
                 else this._showLogin();
+                if (run) this._showError(result.kind === "expired"
+                    ? "Your saved session could not be restored. Sign in with your account name and password."
+                    : "The server could not restore your saved session. Retry when the server is available, or sign in.");
             } else {
-                window.notifications.customError("loginError", formatApiFailure(req, "Sign-in could not be completed. Check the server connection and retry."));
+                this._showLogin();
+                this._showError(this._loginFailure(req), req.status === 401 || req.status === 403);
             }
             run?.(req.status);
         }).catch(() => {
-            window.notifications.customError("loginError", "Sign-in could not be completed. Check the server connection and retry.");
+            if (!this.loggedIn) this._showLogin();
+            this._showError("Sign-in could not be completed. Check the server connection and retry.");
             run?.(0);
         });
     };
