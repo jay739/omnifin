@@ -94,5 +94,11 @@ const denied={error:"Unauthorized",code:"AUTHENTICATION_REQUIRED"};
  userLogin.login("fixture-user","wrong-fixture");requests.at(-1).finish(0,null);await tick();assert.match(inline.textContent,/server/i);
  const retry=[...document.querySelectorAll("button")].filter(button=>button.textContent==="Retry saved session").at(-1);retry.click();requests.at(-1).finish(401,{});await tick();assert.match(inline.textContent,/saved session/i);
  userLogin.login("fixture-user","correct-fixture");requests.at(-1).finish(200,{token:"final-access",refresh:"final-refresh"});await tick();assert.equal(inline.classList.contains("ui-hidden"),true);assert.equal(inline.textContent,"");
+ for (const status of [401,500,200]) {
+  userLogin.login("","");const startup=requests.at(-1);
+  userLogin.login("fixture-user","correct-fixture");requests.at(-1).finish(200,{token:"latest-login-"+status,refresh:"latest-refresh-"+status});await tick();
+  const beforeLate=shown;startup.finish(status,status===200?{token:"obsolete-startup",refresh:"obsolete-startup-refresh"}:{error:"Unauthorized"});await tick();
+  assert.equal(userLogin.loggedIn,true,"a late startup refresh must not undo successful credential sign-in");assert.equal(window.token,"latest-login-"+status);assert.equal(shown,beforeLate,"a late startup response must not reopen sign-in");
+ }
  console.log("Session renewal, replay boundaries, realm, expiry and recovery checks passed.");dom.window.close();
 })().catch(error=>{console.error(error);dom.window.close();process.exitCode=1;});
