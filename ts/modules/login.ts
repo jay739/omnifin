@@ -16,6 +16,7 @@ export class Login {
     private _hasOpacityWall = false;
     private _session: BrowserSession;
     private _raised = false;
+    private _loginAttempt = 0;
     private _originalZIndex = "";
     private _error: HTMLElement;
     private _notifications: HTMLElement | null;
@@ -165,9 +166,11 @@ export class Login {
     get onLogin() { return this._onLogin; }
     set onLogin(callback: (username: string, password: string) => void) { this._onLogin = callback; }
     login = (username: string, password: string, run?: (state?: number) => void): void => {
+        const attempt = ++this._loginAttempt;
         const refresh = username === "" && password === "";
         this._clearError();
         void this._requestTokens(refresh, username, password).then(({req, result}) => {
+            if (attempt !== this._loginAttempt) { run?.(req.status); return; }
             if (result.kind === "ok") {
                 this._install(result);
                 this._session.activate();
@@ -188,6 +191,7 @@ export class Login {
             }
             run?.(req.status);
         }).catch(() => {
+            if (attempt !== this._loginAttempt) { run?.(0); return; }
             if (!this.loggedIn) this._showLogin();
             this._showError("Sign-in could not be completed. Check the server connection and retry.");
             run?.(0);
