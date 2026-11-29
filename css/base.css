@@ -612,3 +612,30 @@ input.of-clickable[readonly] { cursor: pointer; }
     cursor: not-allowed !important;
 }
 input::-webkit-calendar-picker-indicator, input::-webkit-inner-spin-button { cursor: pointer; }
+
+/* Legacy content/support children read these tokens instead of inheriting color. */
+html.dark .aside {
+    --color-content: var(--foreground);
+    --color-content-high: var(--foreground);
+    --color-content-low: var(--foreground);
+}
+html.dark .aside.\~info {
+    --color-content: var(--info);
+    --color-content-high: var(--info);
+    --color-content-low: var(--info);
+}
+html.dark .aside.\~positive {
+    --color-content: var(--positive);
+    --color-content-high: var(--positive);
+    --color-content-low: var(--positive);
+}
+html.dark .aside.\~critical {
+    --color-content: var(--negative);
+    --color-content-high: var(--negative);
+    --color-content-low: var(--negative);
+}
+html.dark .aside.\~warning {
+    --color-content: var(--primary);
+    --color-content-high: var(--primary);
+    --color-content-low: var(--primary);
+}
