@@ -249,6 +249,7 @@ type userSettingsDTO struct {
 }
 
 type announcementDTO struct {
+	EmailOnly bool     `json:"email_only,omitempty"`
 	RequestID string   `json:"request_id,omitempty"`
 	Users     []string `json:"users"`          // List of User IDs to send announcement to
 	Subject   string   `json:"subject"`        // Email subject

@@ -727,6 +727,10 @@ func (app *appContext) Announce(gc *gin.Context) {
 		respondAPIError(400, "errorMessagesDisabled", "MESSAGES_DISABLED", "", gc)
 		return
 	}
+	if req.EmailOnly && (req.Test || !emailEnabled || strings.TrimSpace(req.Subject) == "" || strings.TrimSpace(req.Message) == "" || req.RequestID == "") {
+		respondAPIError(400, "Cannot send outage email", "OUTAGE_EMAIL_INVALID", "Enable email and review a named subject, message and recipient list before sending.", gc)
+		return
+	}
 	// Test mode: ignore selected users and send only to the logged-in admin.
 	if req.Test {
 		adminID := gc.GetString("jfId")
@@ -780,12 +784,14 @@ func (app *appContext) Announce(gc *gin.Context) {
 		return
 	}
 	kind := "immediate"
+	if req.EmailOnly {
+		kind = outageEmailKind
+	}
 	if req.Test {
 		kind = "test"
 	}
 	job, delivered, deliveryErr := app.trackImmediateAnnouncement(req, kind, func(job *ScheduledAnnouncement) error {
-		subject, message := app.expandAnnouncementGlobals(req.Subject, req.Message)
-		return app.sendScheduledAnnouncement(subject, message, job)
+		return app.deliverRecordedAnnouncement(job)
 	})
 	if deliveryErr != nil {
 		status, code := 500, "ANNOUNCE_SEND"

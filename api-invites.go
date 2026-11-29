@@ -404,7 +404,7 @@ func (app *appContext) GenerateInvite(gc *gin.Context) {
 		Time:       time.Now(),
 	}, gc, false)
 
-	respondBool(200, true, gc)
+	gc.JSON(200, gin.H{"success": true, "code": invite.Code})
 }
 
 // @Summary Get the number of invites stored in the database.

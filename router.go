@@ -259,6 +259,7 @@ func (app *appContext) loadRoutes(router *gin.Engine) {
 		api.POST(p+"/system/connections/email/check", app.CheckEmailConnection)
 		api.GET(p+"/users/:id/overview", app.AccountOverview)
 		api.POST(p+"/users/operation-review", app.ReviewOperation)
+		api.GET(p+"/messages/outage-recipients", app.OutageRecipients)
 		api.GET(p+"/audiences", app.ListAudiences)
 		api.POST(p+"/audiences", app.SaveAudience)
 		api.DELETE(p+"/audiences/:id", app.DeleteAudience)

@@ -641,23 +641,40 @@
             <section id="tab-messages" class="flex flex-col gap-4 ui-hidden">
                 <div class="of-workspace-heading"><h1 class="heading">Messages</h1><div class="of-toolbar"><button type="button" class="button ~neutral @low" id="message-schedule-history">Scheduled messages and history</button><button type="button" class="button ~neutral @low" id="message-new">New draft</button></div></div>
                 <p class="of-help">Drafts and templates are saved on this Omnifin server. Select recipients, preview their message, and review delivery before sending.</p>
+                <details class="card" id="outage-email-panel">
+                    <summary>Email users about an outage</summary>
+                    <fieldset class="flex flex-col gap-2"><label for="outage-subject">Subject</label><input class="input" id="outage-subject" value="Jellyfin service interruption">
+                    <label for="outage-body">Email message</label><textarea class="input" id="outage-body" rows="4">Hello {username},
+
+Jellyfin is temporarily unavailable. We will let you know when service is restored.</textarea>
+                    <button type="button" class="button ~neutral @low" id="outage-review">Review saved email contacts</button>
+                    <details id="outage-list" hidden><summary>Review recipients and exclusions</summary><ul></ul></details>
+                    <button type="button" class="button ~urge @low" id="outage-send" hidden>Send outage email</button></fieldset>
+                    <p role="status" id="outage-status"></p>
+                </details>
                 <details class="card" id="saved-audience-panel"><summary>Saved audiences</summary><p class="of-help">Choose last login or last activity explicitly. Six calendar months uses calendar dates, and excludes accounts without a recorded date. Never logged in is a separate audience.</p>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-3"><div class="of-field"><label for="audience-saved">Saved audience</label><select class="input" id="audience-saved"><option value="">New audience</option></select></div><div class="of-field"><label for="audience-name">Audience name</label><input class="input" id="audience-name" maxlength="160" autocomplete="off"></div><div class="of-field"><label for="audience-kind">Match</label><select class="input" id="audience-kind"><option value="inactive">Older than cutoff</option><option value="never_logged_in">Never logged in</option><option value="expiring">Expiring soon</option></select></div><div class="of-field"><label for="audience-basis">Date to use</label><select class="input" id="audience-basis"><option value="last_login">Last login</option><option value="last_active">Last activity</option></select></div><div class="of-field"><label for="audience-amount">Period</label><input type="number" class="input" id="audience-amount" value="6" min="1" max="3650"></div><div class="of-field"><label for="audience-unit">Period unit</label><select class="input" id="audience-unit"><option value="months">Calendar months</option><option value="days">Days</option></select></div></div>
-                    <div class="of-toolbar my-3"><button type="button" class="button ~neutral @low" id="audience-save">Save audience</button><button type="button" class="button ~neutral @low" id="audience-resolve">Preview matches</button><button type="button" class="button ~urge @low" id="audience-use" disabled>Use for this message</button><button type="button" class="button ~critical @low" id="audience-delete">Delete saved audience</button></div><p id="audience-status" role="status" aria-live="polite"></p><div id="audience-confirm" hidden></div><div class="overflow-x-auto"><table class="table"><thead><tr><th scope="col">Account</th><th scope="col">Last login</th><th scope="col">Last activity</th><th scope="col">Expiry</th></tr></thead><tbody id="audience-members"></tbody></table></div>
+                    <div class="of-toolbar my-3"><button type="button" class="button ~neutral @low" id="audience-save">Save audience</button><button type="button" class="button ~neutral @low" id="audience-resolve">Preview matches</button><button type="button" class="button ~urge @low" id="audience-use" disabled>Use for this message</button><button type="button" class="button ~critical @low" id="audience-delete">Delete saved audience</button></div><p id="audience-status" role="status" aria-live="polite"></p><div id="audience-confirm" hidden></div><div class="overflow-x-auto"><table class="table"><thead><tr><th scope="col">Account</th><th scope="col">Last login</th><th scope="col">Last activity</th><th scope="col">Expiry</th></tr></thead><tbody id="audience-members"></tbody></table></div><details id="audience-unknown" hidden><summary></summary><ul></ul></details>
                 </details>
+                <div class="of-compose-switch of-toolbar" aria-label="Message editor views">
+                    <button type="button" class="button ~neutral @low" id="message-show-write" aria-controls="message-write-pane" aria-pressed="true">Write</button>
+                    <button type="button" class="button ~neutral @low" id="message-show-preview" aria-controls="message-preview-pane" aria-pressed="false">Preview</button>
+                </div>
                 <div class="of-message-layout">
                     <aside class="card flex flex-col gap-3"><label for="message-library-search">Find a draft or template</label><input class="input" id="message-library-search" type="search" autocomplete="off"><div id="message-library" class="flex flex-col gap-2"></div><div id="message-existing-templates" class="flex flex-col gap-2"></div></aside>
-                    <div class="card flex flex-col gap-3">
+                    <div class="card flex flex-col gap-3" id="message-write-pane">
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-3"><div class="of-field"><label for="message-name">Name</label><input class="input" id="message-name" maxlength="160" autocomplete="off"></div><div class="of-field"><label for="message-category">Category</label><input class="input" id="message-category" maxlength="80" autocomplete="off" placeholder="e.g. Inactivity reminders"></div><div class="of-field"><label for="message-kind">Save as</label><select id="message-kind" class="input"><option value="draft">Draft</option><option value="template">Template</option></select></div></div>
                         <div class="of-field"><label for="message-subject">Subject</label><input class="input" id="message-subject" autocomplete="off"></div><div class="of-field"><label for="message-body">Message</label><textarea class="textarea input" id="message-body" rows="10"></textarea><p class="of-help">Markdown is supported. Use {username} and {last_login} for recipient details.</p></div>
-                        <div class="of-toolbar"><button type="button" class="button ~urge @low" id="message-save">Save document</button><button type="button" class="button ~neutral @low" id="message-copy">Make a copy</button><button type="button" class="button ~critical @low" id="message-delete" disabled>Delete document</button><label for="message-version">History</label><select class="input" id="message-version"></select><button type="button" class="button ~neutral @low" id="message-restore-version" disabled>Load version</button></div>
+                        <div class="of-toolbar"><button type="button" class="button ~urge @low" id="message-save">Save draft</button><button type="button" class="button ~neutral @low" id="message-copy">Make a copy</button><button type="button" class="button ~critical @low" id="message-delete" disabled>Delete draft</button><label for="message-version">History</label><select class="input" id="message-version"></select><button type="button" class="button ~neutral @low" id="message-restore-version" disabled>Load version</button></div>
                         <p id="message-status" role="status" aria-live="polite"></p><div class="aside" id="message-discard" hidden></div>
-                        <div class="of-field"><label for="message-recipients">Recipients</label><select class="input" id="message-recipients" multiple size="6"></select><p class="of-help">Choose one or more accounts. Nothing is sent until you confirm delivery.</p></div><button type="button" class="button ~urge @low" id="message-send">Review and send</button>
+                        <fieldset class="of-field"><legend>Recipients</legend><label for="message-recipient-search">Find an account</label><input type="search" class="input" id="message-recipient-search"><div id="message-recipients"></div></fieldset>
+                        <p id="message-reach" role="status">No recipients selected.</p><details id="message-missing" hidden><summary>Accounts without a contact method</summary><ul></ul></details><button type="button" class="button ~urge @low" id="message-send">Review and send</button>
                     </div>
+                <section id="message-preview-pane" class="card flex flex-col gap-3"><div class="of-toolbar"><label for="message-preview-recipient">Preview for</label><select class="input" id="message-preview-recipient"><option value="">Example recipient</option></select><button type="button" class="button ~neutral @low" id="message-preview-button">Refresh preview</button></div><p id="message-preview-subject" class="font-bold"></p><iframe id="message-preview" title="Message preview" sandbox="" class="of-message-preview"></iframe></section>
                 </div>
-                <section class="card flex flex-col gap-3"><div class="of-toolbar"><label for="message-preview-recipient">Preview for</label><select class="input" id="message-preview-recipient"><option value="">Example recipient</option></select><button type="button" class="button ~neutral @low" id="message-preview-button">Refresh preview</button></div><p id="message-preview-subject" class="font-bold"></p><iframe id="message-preview" title="Message preview" sandbox="" class="of-message-preview"></iframe></section>
             </section>
             <div id="tab-invites" class="flex flex-col gap-4">
+                <p class="aside ~info" id="invites-offline" role="status" hidden></p>
                 <div class="of-workspace-heading"><h1 class="heading">Invites</h1><p class="of-help">Manage signup links and create invitations.</p></div>
                 <div class="card @low dark:~d_neutral flex flex-col gap-2 overflow-visible invites">
                     <span class="heading">{{ .strings.invites }}</span>
@@ -796,6 +813,8 @@
                                 </div>
                             </div>
                             <div>
+                                <p id="invite-grant-summary" class="of-help" role="status"></p>
+                                <button type="button" id="invite-copy-created" class="button ~urge @low ui-hidden">Copy invite link</button>
                                 <button type="button" class="button ~urge @low supra full-width center lg" id="create-submit">{{ .strings.create }}</button>
                             </div>
                         </div>
@@ -803,6 +822,7 @@
                 </div>
             </div>
             <div id="tab-accounts" class="flex flex-col gap-4 ui-hidden">
+                <p class="aside ~info" id="accounts-offline" role="status" hidden></p>
                 <div class="card @low dark:~d_neutral accounts overflow-visible flex flex-col gap-2">
                     <div id="accounts-filter-dropdown" class="dropdown manual z-10 w-full">
                         <div class="flex flex-col md:flex-row align-middle gap-2">
@@ -850,10 +870,15 @@
                             </div>
                         </div>
                         <button type="button" class="button ~neutral @low" id="accounts-saved-audiences">Saved audiences</button>
+                        <button type="button" class="button ~neutral @low" id="accounts-review-inactive">Review 6-month inactivity</button>
                         <button type="button" class="button ~neutral @low center" id="accounts-scheduled-announcements" disabled>Delivery history</button>
                         <button type="button" class="button ~neutral @low center " id="accounts-add-user">{{ .quantityStrings.addUser.Singular }}</button>
-                        <button type="button" class="button ~neutral @low center action-unavailable" id="accounts-copy-ids" title="{{ .strings.copyUserIdsHint }}">{{ .strings.copyUserIds }}</button>
-                        <button type="button" class="button ~neutral @low center action-unavailable" id="accounts-open-jellyfin" title="{{ .strings.openInJellyfinHint }}">{{ .strings.openInJellyfin }}</button>
+                        <button type="button" class="button ~neutral @low" id="accounts-select-shown">Select shown</button>
+                    </div>
+                    <div class="ui-hidden" id="accounts-selection-bar"><div class="of-toolbar">
+                        <strong role="status" id="accounts-selection-count"></strong>
+                        <button type="button" class="button ~neutral @low" id="accounts-select-matching">Select all matching</button>
+                        <button type="button" class="button ~neutral @low" id="accounts-clear-selection">Clear selection</button>
                         <div id="accounts-announce-dropdown" class="dropdown pb-0i " tabindex="0">
                             <button type="button" class="w-full button ~info @low center items-baseline flex flex-row gap-2" id="accounts-announce">{{ .strings.announce }}</button>
                             <div class="dropdown-display">
@@ -869,6 +894,9 @@
                                 </div>
                             </div>
                         </div>
+                        <details id="accounts-more-actions"><summary>More actions</summary><div class="of-toolbar">
+                        <button type="button" class="button ~neutral @low center action-unavailable" id="accounts-copy-ids" title="{{ .strings.copyUserIdsHint }}">{{ .strings.copyUserIds }}</button>
+                        <button type="button" class="button ~neutral @low center action-unavailable" id="accounts-open-jellyfin" title="{{ .strings.openInJellyfinHint }}">{{ .strings.openInJellyfin }}</button>
                         <button type="button" class="button ~urge @low center " id="accounts-modify-user">{{ .strings.modifySettings }}</button>
                         {{ if .referralsEnabled }}
                             <button type="button" class="button ~urge @low center " id="accounts-enable-referrals">{{ .strings.enableReferrals }}</button>
@@ -892,7 +920,8 @@
                         </div>
                         <button type="button" class="button ~info @low center ui-hidden " id="accounts-send-pwr">{{ .strings.sendPWR }}</button>
                         <button type="button" class="button ~critical @low center " id="accounts-delete-user">{{ .quantityStrings.deleteUser.Singular }}</button>
-                    </div>
+                        </div></details>
+                    </div></div>
                     <div id="accounts-table-details-container">
                         <div class="card @low accounts-details transition-opacity transition-display ui-hidden">
                             <div id="accounts-details-loader"></div>

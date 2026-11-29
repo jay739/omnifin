@@ -18,18 +18,19 @@ export class AudiencePicker {
     private saved: Audience[] = [];
     private members: Member[] = [];
     private generation = 0;
+    private warning = false;
     private get<T extends HTMLElement>(id: string): T {
         return this.root.querySelector<T>("#" + id);
     }
     constructor(
         private root: HTMLElement,
-        private use: (members: Member[]) => void,
+        private use: (members: Member[], warning: boolean) => void,
     ) {
         this.get("audience-resolve").onclick = () => this.resolve();
         this.get("audience-save").onclick = () => this.save();
         this.get("audience-delete").onclick = () => this.remove();
         this.get("audience-use").onclick = () => {
-            this.use(this.members);
+            this.use(this.members, this.warning);
             this.status(this.members.length + " recipients selected in the message editor.");
         };
         this.get("audience-kind").addEventListener("change", () => this.adjust());
@@ -61,6 +62,10 @@ export class AudiencePicker {
     private invalidate(): void {
         this.generation++;
         this.members = [];
+        this.warning = false;
+        this.get("audience-use").textContent = "Use recipients";
+        this.get("audience-unknown").hidden = true;
+        this.get("audience-members").replaceChildren();
         this.get<HTMLButtonElement>("audience-use").disabled = true;
     }
     private adjust(): void {
@@ -124,6 +129,18 @@ export class AudiencePicker {
             button.disabled = false;
         }
     }
+    reviewInactivity(): void {
+        this.get<HTMLSelectElement>("audience-saved").value = "";
+        this.get<HTMLSelectElement>("audience-kind").value = "inactive";
+        this.get<HTMLSelectElement>("audience-basis").value = "last_login";
+        this.get<HTMLSelectElement>("audience-unit").value = "months";
+        this.get<HTMLInputElement>("audience-amount").value = "6";
+        this.get<HTMLInputElement>("audience-name").value = "Six-month inactivity";
+        this.adjust();
+        this.warning = true;
+        this.get("audience-use").textContent = "Open suspension warning";
+        void this.resolve();
+    }
     private async resolve(): Promise<void> {
         const generation = ++this.generation;
         this.get<HTMLButtonElement>("audience-use").disabled = true;
@@ -135,6 +152,15 @@ export class AudiencePicker {
             });
             if (generation !== this.generation) return;
             this.members = response.members || [];
+            const unknown = this.get("audience-unknown");
+            const names: string[] = response.unknown_login || [];
+            unknown.hidden = !names.length;
+            unknown.querySelector("summary").textContent = names.length + " with no recorded login (excluded)";
+            unknown.querySelector("ul").replaceChildren(...names.map(name => {
+                const item = document.createElement("li");
+                item.textContent = name;
+                return item;
+            }));
             const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
             const cutoff = new Date(response.cutoff).toLocaleString(undefined, {
                 timeZoneName: "short",
