@@ -599,3 +599,16 @@ html.dark body, html:not(.dark) body { background: var(--background); }
 #accounts-table th { display: table-cell; }
 .of-sort-header { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.25rem 0; background: transparent; font-weight: 500; text-align: start; }
 .of-account-views { border-block: 1px solid var(--border-color); padding-block: 0.625rem; }
+
+/* Interactive controls advertise their action without changing text-entry cursors. */
+:where(a[href], area[href], button, summary, select, label[for], label:has(input), [onclick], [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="checkbox"], [role="radio"], .button, .of-clickable, .hidden-input-toggle, .dropdown[tabindex], th:has(.of-sort-header), input:is([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"])):where(:not(:disabled):not([disabled]):not([aria-disabled="true"])) {
+    cursor: pointer;
+}
+:is(input:not([type]), input:is([type="text"], [type="search"], [type="email"], [type="password"], [type="tel"], [type="url"], [type="number"], [type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"]), textarea, [contenteditable="true"]):not(:disabled) {
+    cursor: text;
+}
+input.of-clickable[readonly] { cursor: pointer; }
+:is(button, input, select, textarea, .button, .of-clickable, [role="button"]):is(:disabled, [disabled], [aria-disabled="true"]) {
+    cursor: not-allowed !important;
+}
+input::-webkit-calendar-picker-indicator, input::-webkit-inner-spin-button { cursor: pointer; }
