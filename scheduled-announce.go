@@ -270,8 +270,7 @@ func dispatchScheduledAnnouncement(app *appContext, id string) {
 	s.Attempts++
 	app.debug.Printf("scheduled announce daemon: dispatching %s (%d users)", s.ID, len(s.Users))
 	// Expand global variables at delivery time, as for immediate announcements.
-	subject, message := app.expandAnnouncementGlobals(s.Subject, s.Message)
-	if err := app.sendScheduledAnnouncement(subject, message, &s); err != nil {
+	if err := app.deliverRecordedAnnouncement(&s); err != nil {
 		app.err.Printf("scheduled announce: send failed for %s: %v", s.ID, err)
 		s.LastError = err.Error()
 		s.Failed = (s.Kind != "" && s.Kind != "scheduled") || s.Attempts >= scheduledDeliveryMaxAttempts || errors.Is(err, errScheduledDeliveryUncertain)

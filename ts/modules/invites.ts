@@ -1168,7 +1168,21 @@ export class createInvite {
         }
     };
 
+    private createdLink = "";
+    private updateGrantSummary = () => {
+        const until = new Date();
+        until.setMonth(until.getMonth() + this.months, until.getDate() + this.days);
+        until.setTime(until.getTime() + (this.hours * 60 + this.minutes) * 60000);
+        const limit = this.infiniteUses ? "Unlimited uses" : this.uses > 1 ? this.uses + " uses" : "One use";
+        const units = [[this.userMonths,"month"],[this.userDays,"day"],[this.userHours,"hour"],[this.userMinutes,"minute"]] as const;
+        const duration = units.filter(([n]) => n > 0).map(([n,unit]) => n + " " + unit + (n === 1 ? "" : "s")).join(", ");
+        const expiry = this.userExpiry && duration ? "Account expires " + duration + " after signup." : "No account expiry set by this invitation.";
+        document.getElementById("invite-grant-summary").textContent = limit + ". If created now, link expires " +
+            until.toLocaleString(undefined,{timeZoneName:"short"}) + ". " + expiry;
+    };
+
     create = () => {
+        document.getElementById("invite-copy-created").classList.add("ui-hidden");
         toggleLoader(this._createButton);
         let userExpiry = this.userExpiry;
         if (this.userMonths == 0 && this.userDays == 0 && this.userHours == 0 && this.userMinutes == 0) {
@@ -1199,6 +1213,12 @@ export class createInvite {
                 if (req.readyState == 4) {
                     toggleLoader(this._createButton);
                     if (req.status == 200 || req.status == 204) {
+                        const copy = document.getElementById("invite-copy-created");
+                        if (req.response?.code) {
+                            this.createdLink = generateCodeLink(req.response.code);
+                            copy.classList.remove("ui-hidden");
+                            copy.focus();
+                        }
                         document.dispatchEvent(this._newInviteEvent);
                     } else {
                         window.notifications.customError(
@@ -1261,6 +1281,19 @@ export class createInvite {
         );
 
         new InvitationPresets(document.getElementById("create-inv"));
+        const form = document.getElementById("create-inv");
+        const update = () => {
+            document.getElementById("invite-copy-created").classList.add("ui-hidden");
+            this.updateGrantSummary();
+        };
+        form.addEventListener("input", update);
+        form.addEventListener("change", update);
+        document.addEventListener("tab-change",(event: CustomEvent) => {
+            if (event.detail === "invites") this.updateGrantSummary();
+        });
+        window.setInterval(() => { if (window.tabs.current === "invites") this.updateGrantSummary(); }, 60000);
+        SetupCopyButton(document.getElementById("invite-copy-created") as HTMLButtonElement, () => this.createdLink);
+        this.updateGrantSummary();
         const sendToContainer = document.getElementById("create-send-to-container");
         if (window.emailEnabled || window.discordEnabled) {
             this._sendTo = new SendToDialog(sendToContainer);

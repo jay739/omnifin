@@ -639,3 +639,17 @@ html.dark .aside.\~warning {
     --color-content-high: var(--primary);
     --color-content-low: var(--primary);
 }
+
+.of-message-layout { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
+.of-message-layout > aside { grid-column: 1 / -1; }
+#message-recipients { max-height: 13rem; overflow: auto; }
+#message-recipients label { display: flex; align-items: center; gap: .6rem; min-height: 2.5rem; }
+#tab-messages .of-compose-switch { display: none; }
+@media (max-width: 767px) {
+    .of-message-layout { grid-template-columns: minmax(0, 1fr); }
+    #tab-messages .of-compose-switch { display: flex; }
+    #tab-messages:not([data-pane="preview"]) #message-preview-pane,
+    #tab-messages[data-pane="preview"] #message-write-pane,
+    #tab-messages[data-pane="preview"] .of-message-layout > aside { display: none; }
+}
+#accounts-offline[hidden], #invites-offline[hidden] { display: none; }

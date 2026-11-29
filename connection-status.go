@@ -53,7 +53,14 @@ func (app *appContext) ConnectionStatus(gc *gin.Context) {
 		}
 	}
 	services = append(services, email)
-	gc.JSON(200, gin.H{"services": services, "independent": []string{"Local administrator sign-in", "Invitation creation", "Saved user directory", "Email when its provider is reachable"}, "requires_jellyfin": []string{"Jellyfin account creation", "Jellyfin password changes", "Account enable and disable", "Fresh playback statistics"}})
+	var syncedAt *time.Time
+	if jf.State != "online" {
+		var directory SavedUserDirectory
+		if app.storage.db.Get(savedUserDirectoryKey, &directory) == nil && !directory.SyncedAt.IsZero() {
+			syncedAt = &directory.SyncedAt
+		}
+	}
+	gc.JSON(200, gin.H{"directory_synced_at": syncedAt, "services": services, "independent": []string{"Local administrator sign-in", "Invitation creation", "Saved user directory", "Email when its provider is reachable"}, "requires_jellyfin": []string{"Jellyfin account creation", "Jellyfin password changes", "Account enable and disable", "Fresh playback statistics"}})
 }
 func (app *appContext) CheckEmailConnection(gc *gin.Context) {
 	result := ConnectionStatus{Service: "Email", State: "not_configured", Message: "Enable and configure email delivery first.", CheckedAt: time.Now().UTC()}

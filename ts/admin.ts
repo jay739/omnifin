@@ -3,6 +3,7 @@ import {AccountTableViews} from "./modules/account-views.js";
 import {LocalAdministratorSettings} from "./modules/local-administrator.js";
 import {ConnectionsWorkspace} from "./modules/connections.js";
 import {AudiencePicker} from "./modules/audiences.js";
+import {setupOutageEmail} from "./modules/outage-email.js";
 import {MessagesWorkspace} from "./modules/messages-workspace.js";
 import {watchControls} from "./modules/interface-controls.js";
 import {Workspace} from "./modules/workspace.js";
@@ -152,9 +153,15 @@ var inviteCreator = new createInvite();
 var accounts = new accountsList();
 const accountViews = new AccountTableViews(document.querySelector(".of-account-views"),document.getElementById("accounts-table"),()=>accounts.viewState(),state=>accounts.applyViewState(state),()=>window.tabs.current==="accounts");
 
+setupOutageEmail(document.getElementById("outage-email-panel"));
 const messages = new MessagesWorkspace(document.getElementById("tab-messages"),(ids,document) => accounts.announce(undefined,{name:document.name,subject:document.subject,message:document.message},ids));
 
-const audiencePicker = new AudiencePicker(document.getElementById("saved-audience-panel"),members=>messages.selectRecipients(members));
+const audiencePicker = new AudiencePicker(document.getElementById("saved-audience-panel"),(members,warning)=>warning ? messages.openInactivityWarning(members) : messages.selectRecipients(members));
+document.getElementById("accounts-review-inactive").onclick = () => {
+    window.tabs.switch("messages");
+    (document.getElementById("saved-audience-panel") as HTMLDetailsElement).open = true;
+    audiencePicker.reviewInactivity();
+};
 document.getElementById("accounts-saved-audiences").onclick=()=>{window.tabs.switch("messages");(document.getElementById("saved-audience-panel") as HTMLDetailsElement).open=true;};
 document.addEventListener("tab-change",(event:CustomEvent)=>{if(event.detail==="messages")void audiencePicker.load();});
 
@@ -245,7 +252,21 @@ const setJellyfinStatus = (state: "online" | "offline" | "checking") => {
     }
 };
 
-const applyConnectionStatus = (result:any) => {const jellyfin=(result.services||[]).find(service=>service.service==="Jellyfin");setJellyfinStatus(jellyfin?.state==="online"?"online":"offline");};
+const applyConnectionStatus = (result: any) => {
+    const jellyfin = (result.services || []).find(service => service.service === "Jellyfin");
+    const offline = jellyfin?.state === "unavailable";
+    setJellyfinStatus(offline ? "offline" : jellyfin?.state === "online" ? "online" : "checking");
+    const directory = result.directory_synced_at
+        ? "Directory last synced " + new Date(result.directory_synced_at).toLocaleString(undefined, {timeZoneName:"short"}) + "."
+        : "A directory sync time is unavailable.";
+    for (const tab of ["accounts","invites"]) {
+        const notice = document.getElementById(tab + "-offline");
+        notice.hidden = !offline;
+        notice.textContent = !offline ? "" : tab === "accounts"
+            ? "Jellyfin unavailable. " + directory + " You can email saved contacts from Messages."
+            : "Jellyfin unavailable. You can create invitation links now. Recipients can finish signup when Jellyfin is back online.";
+    }
+};
 document.addEventListener("connection-status",(event:CustomEvent)=>applyConnectionStatus(event.detail));
 const checkJellyfinStatus = () => {_get("/system/connections",null,req=>{if(req.readyState===4){if(req.status===200)applyConnectionStatus(req.response);else setJellyfinStatus("checking");}},true);};
 

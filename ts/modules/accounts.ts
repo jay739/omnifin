@@ -89,7 +89,6 @@ const dateParser = require("any-date-parser");
 
 enum SelectAllState {
     None = 0,
-    Some = 0.1,
     AllVisible = 0.9,
     All = 1,
 }
@@ -1108,7 +1107,7 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
         : null;
 
     private _selectAll = document.getElementById("accounts-select-all") as HTMLInputElement;
-    private _selectAllState: SelectAllState = SelectAllState.None;
+    private selectionGeneration = 0;
     // private _users: { [id: string]: user };
     // private _ordering: string[] = [];
     get users(): Map<string, User> {
@@ -1290,14 +1289,17 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
         this.initSearch(searchConfig);
 
         this._selectAll.checked = false;
-        this._selectAllState = SelectAllState.None;
-        this._selectAll.onchange = () => this.cycleSelectAll();
+        this._selectAll.onchange = () => this.cycleSelectAll(this._counter.selected !== this._visible.length ? SelectAllState.AllVisible : SelectAllState.None);
+        document.getElementById("accounts-select-shown").onclick = () => this.cycleSelectAll(SelectAllState.AllVisible);
+        document.getElementById("accounts-select-matching").onclick = () => this.cycleSelectAll(SelectAllState.All);
+        document.getElementById("accounts-clear-selection").onclick = () => this.cycleSelectAll(SelectAllState.None);
         document.addEventListener("accounts-reload", () => this.reload());
         document.addEventListener("accountCheckEvent", () => {
             this._counter.selected++;
             this.processSelectedAccounts();
         });
         document.addEventListener("accountUncheckEvent", () => {
+            this.selectionGeneration++;
             this._counter.selected--;
             this.processSelectedAccounts();
         });
@@ -1765,12 +1767,8 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
         const p = document.createElement("p");
         p.className = "content text-sm support mb-2 last:mb-0";
         if (messagingAvailableForAnnounce()) {
-            p.textContent = window.lang.strings("announcementsNoticeEnabled");
-            box.appendChild(p);
-            const p2 = document.createElement("p");
-            p2.className = "content text-sm support mb-2 last:mb-0";
-            p2.textContent = window.lang.strings("announcementsNoticeWhoCanAccess");
-            box.appendChild(p2);
+            el.hidden = true;
+            return;
         } else {
             p.textContent = window.lang.strings("announcementsNoticeNoMessaging");
             box.appendChild(p);
@@ -1792,67 +1790,23 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
         this._loadAll(callback);
     };
 
-    get selectAll(): SelectAllState {
-        return this._selectAllState;
-    }
-
-    cycleSelectAll = () => {
-        let next: SelectAllState;
-        switch (this.selectAll) {
-            case SelectAllState.None:
-            case SelectAllState.Some:
-                next = SelectAllState.AllVisible;
-                break;
-            case SelectAllState.AllVisible:
-                next = SelectAllState.All;
-                break;
-            case SelectAllState.All:
-                next = SelectAllState.None;
-                break;
-        }
-
-        this._selectAllState = next;
-
-        if (next == SelectAllState.None) {
-            // Deselect -all- users, rather than just visible ones, to be safe.
-            for (let id of this.users.keys()) {
-                this.users.get(id).setSelected(false, false);
-            }
-            this._selectAll.checked = false;
-            this._selectAll.indeterminate = false;
+    private cycleSelectAll = (scope: SelectAllState) => {
+        const generation = ++this.selectionGeneration;
+        if (scope === SelectAllState.None) {
+            for (const user of this.users.values()) user.setSelected(false, false);
             this.processSelectedAccounts();
             return;
         }
-
-        // FIXME: Decide whether to keep the AllVisible/All distinction and actually use it, or to get rid of it an just make "load all" more visible.
-        const selectAllVisible = () => {
-            let count = 0;
-            for (let id of this._visible) {
-                this.users.get(id).setSelected(true, false);
-                count++;
-            }
-            this._selectAll.checked = true;
-            if (this.lastPage) {
-                this._selectAllState = SelectAllState.All;
-            }
-            this._selectAll.indeterminate = this.lastPage ? false : true;
+        const query = this._c.searchBox.value;
+        const selectShown = () => {
+            if (generation !== this.selectionGeneration || this._c.searchBox.value !== query) return;
+            for (const id of this._visible) this.users.get(id).setSelected(true, false);
             this.processSelectedAccounts();
         };
-        if (next == SelectAllState.AllVisible) {
-            selectAllVisible();
-            return;
-        }
-
-        if (next == SelectAllState.All) {
-            this.loadAll((_: PaginatedDTO) => {
-                if (!this.lastPage) {
-                    // Pretend to live-select elements as they load.
-                    this._counter.selected = this._counter.shown;
-                    return;
-                }
-                selectAllVisible();
-            });
-            return;
+        if (scope === SelectAllState.All && !this.lastPage) {
+            this.loadAll(() => { if (this.lastPage) selectShown(); });
+        } else {
+            selectShown();
         }
     };
 
@@ -1875,6 +1829,18 @@ export class accountsList extends PaginatedList implements Navigatable, AsTab {
     private processSelectedAccounts = () => {
         const list = this._collectUsers();
         this._counter.selected = list.length;
+        document.getElementById("accounts-selection-bar").classList.toggle("ui-hidden", !list.length);
+        document.getElementById("accounts-selection-count").textContent = list.length + " selected";
+        const shown = document.getElementById("accounts-select-shown") as HTMLButtonElement;
+        shown.textContent = "Select " + this._visible.length + " shown";
+        shown.disabled = this._inDetails || !this._visible.length;
+        const matching = document.getElementById("accounts-select-matching");
+        matching.classList.toggle("ui-hidden", this._inDetails || this.lastPage);
+        matching.textContent = !this._search.inSearch && this._counter.total > this._visible.length
+            ? "Select all " + this._counter.total + " matching"
+            : "Select all matching";
+        document.getElementById("accounts-clear-selection").classList.toggle("ui-hidden", this._inDetails);
+        if (!list.length) (document.getElementById("accounts-more-actions") as HTMLDetailsElement).open = false;
         if (this._counter.selected == 0) {
             this._selectAll.indeterminate = false;
             this._selectAll.checked = false;

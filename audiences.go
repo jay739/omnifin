@@ -134,6 +134,7 @@ func (app *appContext) ResolveAudience(gc *gin.Context) {
 	}
 	now := time.Now()
 	members := []gin.H{}
+	unknown := []string{}
 	unix := func(value time.Time) int64 {
 		if value.IsZero() {
 			return 0
@@ -142,11 +143,14 @@ func (app *appContext) ResolveAudience(gc *gin.Context) {
 	}
 	for _, u := range users {
 		user := SavedUser{ID: u.ID, Name: u.Name, LastLogin: u.LastLoginDate.Time, LastActivity: u.LastActivityDate.Time}
+		if req.Kind == "inactive" && req.Basis == "last_login" && user.LastLogin.IsZero() {
+			unknown = append(unknown, user.Name)
+		}
 		expiry, _ := app.storage.GetUserExpiryKey(u.ID)
 		if audienceMatches(req, user, expiry.Expiry, now) {
 			members = append(members, gin.H{"id": user.ID, "name": user.Name, "last_login": unix(user.LastLogin), "last_active": unix(user.LastActivity), "expiry": unix(expiry.Expiry)})
 		}
 	}
 	sort.Slice(members, func(i, j int) bool { return members[i]["name"].(string) < members[j]["name"].(string) })
-	gc.JSON(200, gin.H{"audience": req, "members": members, "source": source, "directory_observed_at": observed, "evaluated_at": now, "cutoff": audienceCutoff(req, now)})
+	gc.JSON(200, gin.H{"audience": req, "members": members, "unknown_login": unknown, "source": source, "directory_observed_at": observed, "evaluated_at": now, "cutoff": audienceCutoff(req, now)})
 }

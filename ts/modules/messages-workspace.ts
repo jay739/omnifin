@@ -44,6 +44,11 @@ export class MessagesWorkspace implements AsTab {
     private current: MessageDocument | null = null;
     private dirty = false;
     private pending = false;
+    private directory = new Map<string,string>();
+    private recipients = new Set<string>();
+    private reachGeneration = 0;
+    private reachTimer: number;
+    private refreshGeneration = 0;
     private previewGeneration = 0;
     private editGeneration = 0;
     private get<T extends HTMLElement>(id: string): T {
@@ -59,11 +64,21 @@ export class MessagesWorkspace implements AsTab {
             if (this.pending) return;
             this.editGeneration++;
             this.current = null;
+            this.updateActionLabels();
             this.dirty = true;
             this.get<HTMLInputElement>("message-name").value += " copy";
             this.message("Copy ready. Give it a name and save.");
         };
         this.get("message-delete").onclick = () => this.confirmDelete();
+        this.get("message-recipient-search").oninput = () => this.renderRecipients();
+        for (const mode of ["write","preview"]) {
+            this.get("message-show-" + mode).onclick = () => {
+                this.root.dataset.pane = mode;
+                for (const other of ["write","preview"])
+                    this.get("message-show-" + other).setAttribute("aria-pressed", String(other === mode));
+                if (mode === "preview") void this.preview();
+            };
+        }
         this.get("message-preview-button").onclick = () => this.preview();
         this.get("message-restore-version").onclick = () => {
             const version = Number(this.get<HTMLSelectElement>("message-version").value);
@@ -75,9 +90,7 @@ export class MessagesWorkspace implements AsTab {
             }
         };
         this.get("message-send").onclick = () => {
-            const ids = Array.from(
-                this.get<HTMLSelectElement>("message-recipients").selectedOptions,
-            ).map((option) => option.value);
+            const ids = Array.from(this.recipients);
             const document = this.value();
             if (!ids.length) {
                 this.message("Select at least one recipient.", true);
@@ -102,6 +115,7 @@ export class MessagesWorkspace implements AsTab {
                 this.editGeneration++;
                 this.dirty = true;
                 this.message("Unsaved changes");
+                this.updateActionLabels();
             }),
         );
         this.get("message-library-search").addEventListener("input", () => this.renderLibrary());
@@ -120,20 +134,76 @@ export class MessagesWorkspace implements AsTab {
         });
         this.edit(null);
     }
+    openInactivityWarning(members: {id: string; name: string}[]): void {
+        if (!members.length) return;
+        this.withDiscard(() => {
+            this.edit(null);
+            this.setFields({
+                name: "Six-month inactivity warning",
+                subject: "Your Jellyfin account is scheduled for suspension",
+                message: "Hello {username},\n\nYour last recorded Jellyfin login was {last_login}. Your account has been inactive for six months and will be suspended unless you sign in. Please contact your administrator if you need help."
+            });
+            this.dirty = true;
+            this.selectRecipients(members);
+            const preview = this.get<HTMLSelectElement>("message-preview-recipient");
+            const first = members[0];
+            if (!Array.from(preview.options).some(option => option.value === first.id))
+                preview.add(new Option(first.name, first.id));
+            preview.value = first.id;
+            (this.get("saved-audience-panel") as HTMLDetailsElement).open = false;
+            this.get("message-subject").focus();
+            void this.preview();
+        });
+    }
     selectRecipients(members: { id: string; name: string }[]): void {
-        const select = this.get<HTMLSelectElement>("message-recipients");
-        const ids = new Set(members.map((member) => member.id));
-        const known = new Set(Array.from(select.options).map((option) => option.value));
-        for (const member of members) {
-            if (!known.has(member.id)) {
-                const option = document.createElement("option");
-                option.value = member.id;
-                option.textContent = member.name;
-                select.appendChild(option);
-            }
+        for (const member of members) this.directory.set(member.id, member.name);
+        this.recipients = new Set(members.map(member => member.id));
+        this.renderRecipients();
+        this.updateReach();
+    }
+    private renderRecipients(): void {
+        const search = this.get<HTMLInputElement>("message-recipient-search").value.trim().toLocaleLowerCase();
+        const root = this.get("message-recipients");
+        root.replaceChildren();
+        for (const [id,name] of this.directory) {
+            if (!name.toLocaleLowerCase().includes(search)) continue;
+            const label = document.createElement("label");
+            const input = document.createElement("input");
+            input.type = "checkbox";
+            input.checked = this.recipients.has(id);
+            input.onchange = () => {
+                if (input.checked) this.recipients.add(id);
+                else this.recipients.delete(id);
+                this.updateReach();
+            };
+            label.append(input, document.createTextNode(name));
+            root.append(label);
         }
-        Array.from(select.options).forEach((option) => (option.selected = ids.has(option.value)));
-        this.message(ids.size + " recipients selected.");
+        if (!root.childElementCount) root.textContent = "No matching accounts.";
+    }
+    private updateReach(): void {
+        const generation = ++this.reachGeneration;
+        window.clearTimeout(this.reachTimer);
+        const ids = Array.from(this.recipients);
+        const status = this.get("message-reach"), missing = this.get("message-missing");
+        missing.hidden = true;
+        status.textContent = ids.length ? ids.length + " selected. Checking contact methods…" : "No recipients selected.";
+        if (!ids.length) return;
+        this.reachTimer = window.setTimeout(async () => {
+            try {
+                const review = await documentRequest("POST","/users/operation-review",{users:ids,operation:"announcement"});
+                if (generation !== this.reachGeneration) return;
+                status.textContent = review.count + " selected · " + review.reachable + " reachable · " + review.unreachable + " missing a contact method";
+                missing.hidden = !review.unreachable;
+                missing.querySelector("ul").replaceChildren(...review.recipients.filter(r => !r.channels.length).map(r => {
+                    const li = document.createElement("li");
+                    li.textContent = r.name;
+                    return li;
+                }));
+            } catch (error) {
+                if (generation === this.reachGeneration) status.textContent = (error as Error).message;
+            }
+        },200);
     }
     private message(text: string, error = false): void {
         const status = this.get("message-status");
@@ -152,6 +222,11 @@ export class MessagesWorkspace implements AsTab {
             message: this.get<HTMLTextAreaElement>("message-body").value,
         };
     }
+    private updateActionLabels(): void {
+        const kind = this.get<HTMLSelectElement>("message-kind").value;
+        this.get("message-save").textContent = "Save " + kind;
+        this.get("message-delete").textContent = "Delete " + (this.current?.kind || kind);
+    }
     private setFields(value: Partial<MessageDocument>): void {
         (["name", "category", "subject"] as const).forEach(
             (key) => (this.get<HTMLInputElement>("message-" + key).value = value[key] || ""),
@@ -164,6 +239,7 @@ export class MessagesWorkspace implements AsTab {
         this.current = value;
         this.setFields(value || {});
         this.get<HTMLSelectElement>("message-kind").value = value?.kind || "draft";
+        this.updateActionLabels();
         const versions = this.get<HTMLSelectElement>("message-version");
         versions.replaceChildren();
         for (const revision of [...(value?.revisions || [])].reverse()) {
@@ -256,12 +332,12 @@ export class MessagesWorkspace implements AsTab {
         text.textContent = 'Delete "' + this.current.name + '" and its saved versions?';
         const cancel = document.createElement("button");
         cancel.type = "button";
-        cancel.textContent = "Keep document";
+        cancel.textContent = "Keep " + this.current.kind;
         cancel.className = "button ~neutral @low";
         cancel.onclick = () => (prompt.hidden = true);
         const confirm = document.createElement("button");
         confirm.type = "button";
-        confirm.textContent = "Delete document";
+        confirm.textContent = "Delete " + this.current.kind;
         confirm.className = "button ~critical @low";
         const id = this.current.id;
         confirm.onclick = async () => {
@@ -370,6 +446,7 @@ export class MessagesWorkspace implements AsTab {
                                     message: item.message || item.content || "",
                                 });
                                 this.get<HTMLSelectElement>("message-kind").value = "template";
+                                this.updateActionLabels();
                                 this.dirty = true;
                                 this.message(
                                     "Template loaded as a copy. Save to create a versioned template.",
@@ -392,34 +469,26 @@ export class MessagesWorkspace implements AsTab {
         void this.refresh().finally(callback);
     }
     private async refresh(): Promise<void> {
+        const generation = ++this.refreshGeneration;
         try {
             const result = await documentRequest("GET", "/messages/documents");
             this.docs = result.documents || [];
             this.renderLibrary();
             await this.legacyTemplates();
             const users = await documentRequest("GET", "/users");
-            for (const id of ["message-recipients", "message-preview-recipient"]) {
-                const select = this.get<HTMLSelectElement>(id);
-                const selected = new Set(
-                    Array.from(select.selectedOptions).map((option) => option.value),
-                );
-                select.replaceChildren();
-                if (id === "message-preview-recipient") {
-                    const option = document.createElement("option");
-                    option.value = "";
-                    option.textContent = "Example recipient";
-                    select.appendChild(option);
-                }
-                for (const user of (users.users || []).sort((a, b) =>
-                    a.name.localeCompare(b.name),
-                )) {
-                    const option = document.createElement("option");
-                    option.value = user.id;
-                    option.textContent = user.name;
-                    option.selected = selected.has(user.id);
-                    select.appendChild(option);
-                }
+            if (generation !== this.refreshGeneration) return;
+            const preview = this.get<HTMLSelectElement>("message-preview-recipient");
+            const selected = preview.value;
+            this.directory.clear();
+            preview.replaceChildren(new Option("Example recipient", ""));
+            for (const user of (users.users || []).sort((a,b) => a.name.localeCompare(b.name))) {
+                this.directory.set(user.id,user.name);
+                preview.add(new Option(user.name,user.id));
             }
+            this.recipients.forEach(id => { if (!this.directory.has(id)) this.recipients.delete(id); });
+            preview.value = this.directory.has(selected) ? selected : "";
+            this.renderRecipients();
+            this.updateReach();
         } catch (error) {
             this.message((error as Error).message, true);
         }
