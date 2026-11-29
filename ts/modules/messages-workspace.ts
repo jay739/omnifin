@@ -50,6 +50,7 @@ export class MessagesWorkspace implements AsTab {
     private reachTimer: number;
     private refreshGeneration = 0;
     private previewGeneration = 0;
+    private previewTimer: number;
     private editGeneration = 0;
     private get<T extends HTMLElement>(id: string): T {
         return this.root.querySelector<T>("#" + id);
@@ -116,6 +117,7 @@ export class MessagesWorkspace implements AsTab {
                 this.dirty = true;
                 this.message("Unsaved changes");
                 this.updateActionLabels();
+                if (id === "message-subject" || id === "message-body") this.schedulePreview(500);
             }),
         );
         this.get("message-library-search").addEventListener("input", () => this.renderLibrary());
@@ -232,6 +234,7 @@ export class MessagesWorkspace implements AsTab {
             (key) => (this.get<HTMLInputElement>("message-" + key).value = value[key] || ""),
         );
         this.get<HTMLTextAreaElement>("message-body").value = value.message || "";
+        this.schedulePreview();
     }
     private edit(value: MessageDocument | null): void {
         this.editGeneration++;
@@ -255,8 +258,6 @@ export class MessagesWorkspace implements AsTab {
         this.get<HTMLButtonElement>("message-restore-version").disabled = !versions.options.length;
         this.get<HTMLButtonElement>("message-delete").disabled = !value?.id;
         this.dirty = false;
-        this.get("message-preview-subject").textContent = "";
-        this.get<HTMLIFrameElement>("message-preview").srcdoc = "";
         this.message(value ? "Saved version " + value.revision : "New draft");
     }
     private withDiscard(action: () => void): void {
@@ -389,10 +390,30 @@ export class MessagesWorkspace implements AsTab {
             }
         }
     }
-    private async preview(): Promise<void> {
+    // Render quietly whenever the content changes, so the preview beside the editor never sits blank.
+    private schedulePreview(delay = 0): void {
+        window.clearTimeout(this.previewTimer);
+        const value = this.value();
+        if (!value.subject.trim() && !value.message.trim()) {
+            this.previewGeneration++;
+            this.showPreview("", "");
+            return;
+        }
+        this.previewTimer = window.setTimeout(() => void this.preview(true), delay);
+    }
+    private showPreview(subject: string, html: string): void {
+        const frame = this.get<HTMLIFrameElement>("message-preview");
+        this.get("message-preview-subject").textContent = subject;
+        if (html) frame.srcdoc = html;
+        else frame.removeAttribute("srcdoc");
+        frame.hidden = !html;
+        this.get("message-preview-empty").hidden = !!html;
+    }
+    private async preview(quiet = false): Promise<void> {
+        window.clearTimeout(this.previewTimer);
         const generation = ++this.previewGeneration;
         const value = this.value();
-        this.message("Rendering preview…");
+        if (!quiet) this.message("Rendering preview…");
         try {
             const result = await documentRequest("POST", "/messages/preview", {
                 subject: value.subject,
@@ -400,9 +421,8 @@ export class MessagesWorkspace implements AsTab {
                 user_id: this.get<HTMLSelectElement>("message-preview-recipient").value,
             });
             if (generation !== this.previewGeneration) return;
-            this.get("message-preview-subject").textContent = result.subject;
-            this.get<HTMLIFrameElement>("message-preview").srcdoc = result.html || "";
-            this.message("Preview uses the same renderer as delivery. No message was sent.");
+            this.showPreview(result.subject, result.html || "");
+            if (!quiet) this.message("Preview uses the same renderer as delivery. No message was sent.");
         } catch (error) {
             if (generation === this.previewGeneration) this.message((error as Error).message, true);
         }
